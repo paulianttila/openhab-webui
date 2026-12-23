@@ -4,7 +4,7 @@ Live Portal UI is an openHAB UI add-on that provides a real-time operational das
 
 ## Features
 
-- **Items:** Live searchable table of all openHAB items with type filters, update counters, formatted/raw state toggle, and a Send Command / Post State Update dialog.
+- **Items:** Live searchable table (default) and hierarchical **Explorer** (By Groups & Semantic Model) with type filters, update counters, formatted/raw toggle, type-aware value diff, session history & live graph, JSON view, and Send Command / Post State Update controls.
 - **Semantic Model:** Browse items by Location, Equipment, Property, or Model Health.
 - **Persistence Explorer:** Interactive Chart.js time-series graphs and data tables across configured persistence services with CSV/JSON export.
 - **Live Event Stream:** Real-time `/rest/events` SSE feed with type filters, throughput/memory telemetry, pause/resume, and connect/disconnect controls.

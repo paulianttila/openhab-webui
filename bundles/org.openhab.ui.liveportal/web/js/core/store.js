@@ -2,10 +2,14 @@
  * openHAB Reactive In-Memory State Store & Event Emitter
  */
 import { OpenHabApi } from './api.js';
+import { computeNumericDelta } from './diff.js';
+
+const MAX_ITEM_HISTORY = 100;
 
 class Store {
   constructor() {
     this.items = new Map();
+    this.itemHistory = new Map();
     this.persistenceServices = [];
     this.persistenceItems = new Set();
     this.persistenceAuthRequired = false;
@@ -44,12 +48,22 @@ class Store {
     try {
       const list = await OpenHabApi.getItems();
       this.items.clear();
+      this.itemHistory.clear();
+      const loadedAt = Date.now();
       for (const it of list) {
         if (typeof it.updateCount !== 'number') {
           it.updateCount = 0;
           it.lastUpdated = null;
         }
         this.items.set(it.name, it);
+        this.itemHistory.set(it.name, [{
+          timestamp: loadedAt,
+          state: it.state,
+          previousState: null,
+          eventType: 'Initial',
+          numericDelta: null,
+          elapsedMs: null
+        }]);
       }
       this.emit('itemsLoaded', this.items);
       return this.items;
@@ -99,25 +113,68 @@ class Store {
     }
   }
 
-  updateItemState(itemName, newState, countUpdate = true) {
+  updateItemState(itemName, newState, countUpdate = true, eventType = 'ItemStateChangedEvent') {
     const it = this.items.get(itemName);
     if (it) {
+      const now = Date.now();
+      const prevState = it.state;
       it.state = newState;
+
+      let history = this.itemHistory.get(itemName);
+      if (!history) {
+        history = [];
+        this.itemHistory.set(itemName, history);
+      }
+
       if (countUpdate) {
         it.updateCount = (it.updateCount || 0) + 1;
+        const prevEntry = history.length > 0 ? history[history.length - 1] : null;
+        const entry = {
+          timestamp: now,
+          state: newState,
+          previousState: prevState,
+          eventType,
+          numericDelta: computeNumericDelta(prevState, newState),
+          elapsedMs: prevEntry ? (now - prevEntry.timestamp) : null
+        };
+        history.push(entry);
+        if (history.length > MAX_ITEM_HISTORY) {
+          history.shift();
+        }
+        it.lastDelta = entry;
+      } else if (history.length > 0) {
+        // Refine latest entry with richer state representation (e.g. unit suffix)
+        const latest = history[history.length - 1];
+        latest.state = newState;
+        latest.numericDelta = computeNumericDelta(latest.previousState, newState);
       }
-      it.lastUpdated = Date.now();
+
+      it.lastUpdated = now;
       this.emit('itemUpdated', it);
     }
   }
 
+  getItemHistory(itemName) {
+    return this.itemHistory.get(itemName) || [];
+  }
+
   /**
-   * Reset all item session update counters to 0
+   * Reset all item session update counters and history to initial snapshot
    */
   resetItemCounters() {
+    const now = Date.now();
     for (const it of this.items.values()) {
       it.updateCount = 0;
       it.lastUpdated = null;
+      it.lastDelta = null;
+      this.itemHistory.set(it.name, [{
+        timestamp: now,
+        state: it.state,
+        previousState: null,
+        eventType: 'Initial',
+        numericDelta: null,
+        elapsedMs: null
+      }]);
     }
     this.emit('itemCountersReset');
   }

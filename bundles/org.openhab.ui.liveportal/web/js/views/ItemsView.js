@@ -3,6 +3,7 @@
  */
 import { OpenHabApi } from '../core/api.js';
 import { Icons } from '../core/icons.js';
+import { ItemsExplorer } from './ItemsExplorer.js';
 import {
   formatItemState,
   cleanItemLabel,
@@ -30,7 +31,8 @@ export class ItemsView {
   constructor(store, onOpenChart) {
     this.store = store;
     this.onOpenChart = onOpenChart;
-    this.viewMode = 'list';
+    const savedView = typeof localStorage !== 'undefined' ? localStorage.getItem('openhab_items_view_mode') : null;
+    this.viewMode = savedView === 'explorer' ? 'explorer' : 'list';
     this.stateFormat = localStorage.getItem('openhab_state_format') || 'formatted'; // 'formatted' | 'raw'
     this.typeFilter = 'ALL';
     this.searchQuery = '';
@@ -40,10 +42,13 @@ export class ItemsView {
     this.activeModalItemName = null;
     this.activeModalDetailedItem = null;
     this.activeDialogMode = 'command'; // 'command' | 'update'
+    this.explorer = new ItemsExplorer(store, this);
   }
 
   mount() {
     this.bindEvents();
+    this.explorer.mount();
+    this.updateViewMode();
     this.updateFormatButton();
     this.updateSortHeaders();
     this.render();
@@ -116,6 +121,16 @@ export class ItemsView {
     const btnToggleFormat = document.getElementById('btn-toggle-state-format');
     if (btnToggleFormat) {
       btnToggleFormat.addEventListener('click', () => this.toggleStateFormat());
+    }
+
+    // View mode toggle buttons (Table vs Explorer)
+    const btnTableMode = document.getElementById('btn-items-table-mode');
+    const btnExplorerMode = document.getElementById('btn-items-explorer-mode');
+    if (btnTableMode) {
+      btnTableMode.addEventListener('click', () => this.setViewMode('list'));
+    }
+    if (btnExplorerMode) {
+      btnExplorerMode.addEventListener('click', () => this.setViewMode('explorer'));
     }
 
     // Delegated column header & counter reset sorting
@@ -1051,10 +1066,30 @@ export class ItemsView {
     btn.innerHTML = isFormatted ? Icons.sparkles() : Icons.code();
   }
 
+  setViewMode(mode) {
+    this.viewMode = mode === 'explorer' ? 'explorer' : 'list';
+    try { localStorage.setItem('openhab_items_view_mode', this.viewMode); } catch (e) {}
+    this.updateViewMode();
+    this.render();
+  }
+
   updateViewMode() {
-    this.viewMode = 'list';
+    const isExplorer = this.viewMode === 'explorer';
     const listWrapperEl = document.getElementById('items-list-wrapper');
-    if (listWrapperEl) listWrapperEl.style.display = 'block';
+    const explorerWrapperEl = document.getElementById('items-explorer-wrapper');
+    const btnTable = document.getElementById('btn-items-table-mode');
+    const btnExplorer = document.getElementById('btn-items-explorer-mode');
+
+    if (listWrapperEl) listWrapperEl.style.display = isExplorer ? 'none' : 'block';
+    if (explorerWrapperEl) explorerWrapperEl.style.display = isExplorer ? 'flex' : 'none';
+    if (btnTable) {
+      btnTable.classList.toggle('active', !isExplorer);
+      btnTable.setAttribute('aria-pressed', !isExplorer ? 'true' : 'false');
+    }
+    if (btnExplorer) {
+      btnExplorer.classList.toggle('active', isExplorer);
+      btnExplorer.setAttribute('aria-pressed', isExplorer ? 'true' : 'false');
+    }
   }
 
   getFilteredItems() {
@@ -1119,7 +1154,11 @@ export class ItemsView {
 
   render() {
     this.updateCounter();
-    this.renderList();
+    if (this.viewMode === 'explorer') {
+      this.explorer.render(this.getFilteredItems());
+    } else {
+      this.renderList();
+    }
   }
 
   updateCounter() {
@@ -1363,6 +1402,11 @@ export class ItemsView {
       if (modalStateEl) {
         modalStateEl.textContent = displayState;
       }
+    }
+
+    // 5. Update Explorer view if active
+    if (this.viewMode === 'explorer' && this.explorer) {
+      this.explorer.onItemUpdated(item);
     }
 
     // 5. If sorted by activity or recency, ensure row position is updated

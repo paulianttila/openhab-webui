@@ -187,7 +187,7 @@ export const App = {
               state: event.state,
               time: now
             });
-            store.updateItemState(event.itemName, event.state, true);
+            store.updateItemState(event.itemName, event.state, true, event.type);
           } else {
             // Refine state with the richer representation (e.g. '88 W/m²' after '88') without incrementing update counter
             const refinedState = (event.state && String(event.state).length >= String(prev.state).length) ? event.state : prev.state;
@@ -196,7 +196,7 @@ export const App = {
               state: refinedState,
               time: now
             });
-            store.updateItemState(event.itemName, refinedState, false);
+            store.updateItemState(event.itemName, refinedState, false, event.type);
           }
         }
         if (this.eventsView) this.eventsView.addEvent(event);

@@ -920,7 +920,7 @@
 
 .mqtt-msg-card:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: var(--border-subtle);
 }
 
 .mqtt-msg-header {
@@ -971,7 +971,8 @@
 }
 
 .mqtt-msg-payload {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-table);
+  border: 1px solid var(--border-color);
   padding: 0.4rem 0.6rem;
   border-radius: var(--radius-sm);
   color: var(--text-main);
@@ -982,7 +983,7 @@
 }
 
 .mqtt-copy-btn {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   color: var(--text-muted);

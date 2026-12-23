@@ -328,11 +328,26 @@ export class MqttView {
       btnExportTopic.addEventListener('click', () => this.exportTopicHistory());
     }
 
-    // Auto-scroll toggle
-    const chkAutoScroll = document.getElementById('mqtt-autoscroll');
-    if (chkAutoScroll) {
-      chkAutoScroll.addEventListener('change', (e) => {
-        this.autoScroll = e.target.checked;
+    // Auto-scroll icon toggle button
+    const btnAutoScroll = document.getElementById('mqtt-autoscroll-btn');
+    if (btnAutoScroll) {
+      const updateAutoScrollBtn = () => {
+        btnAutoScroll.setAttribute('aria-pressed', String(this.autoScroll));
+        btnAutoScroll.title = this.autoScroll
+          ? 'Auto-scroll: ON (click to disable)'
+          : 'Auto-scroll: OFF (click to enable)';
+        btnAutoScroll.style.color = this.autoScroll ? 'var(--accent-text)' : '';
+        btnAutoScroll.style.borderColor = this.autoScroll ? 'var(--accent-soft-border)' : '';
+        btnAutoScroll.style.background = this.autoScroll ? 'var(--accent-soft-bg)' : '';
+      };
+      updateAutoScrollBtn();
+      btnAutoScroll.addEventListener('click', () => {
+        this.autoScroll = !this.autoScroll;
+        updateAutoScrollBtn();
+        if (this.autoScroll) {
+          const listEl = document.getElementById('mqtt-messages-list');
+          if (listEl) listEl.scrollTop = listEl.scrollHeight;
+        }
       });
     }
 
@@ -902,9 +917,9 @@ export class MqttView {
       }
     }
 
-    const autoScrollLabel = document.getElementById('mqtt-autoscroll-label');
-    if (autoScrollLabel && autoScrollLabel.style) {
-      autoScrollLabel.style.display = fmt === 'stream' ? 'inline-flex' : 'none';
+    const autoScrollBtn = document.getElementById('mqtt-autoscroll-btn');
+    if (autoScrollBtn && autoScrollBtn.style) {
+      autoScrollBtn.style.display = fmt === 'stream' ? 'inline-flex' : 'none';
     }
 
     const btnCopyPayload = document.getElementById('btn-copy-payload');
