@@ -1,0 +1,27 @@
+/* ==========================================================================
+   openHAB Live Portal - Global Responsive Adjustments
+   (Individual stylesheets are loaded in parallel via <link> tags in index.html)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .items-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .apps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .event-entry {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .log-entry {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .chart-wrapper {
+    height: 300px;
+  }
+}

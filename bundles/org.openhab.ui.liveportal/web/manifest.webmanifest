@@ -1,0 +1,16 @@
+{
+  "name": "openHAB Live Portal",
+  "short_name": "Live Portal",
+  "description": "Real-time openHAB portal for live item telemetry, semantic exploration, persistence analytics, events, logs, and MQTT monitoring.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#e64a19",
+  "icons": [
+    {
+      "src": "tile.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

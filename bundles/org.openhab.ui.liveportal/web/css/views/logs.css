@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Log Viewer & Logger Manager Styles
+   ========================================================================== */
+
+.log-viewer-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.log-viewer-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 130px);
+  height: calc(100dvh - 110px);
+  min-height: 520px;
+}
+
+.log-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.log-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.log-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.log-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.log-search-row {
+  width: 100%;
+}
+
+.log-search-box {
+  width: 100%;
+  max-width: none;
+}
+
+.log-console {
+  background: var(--bg-table);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  scroll-behavior: smooth;
+}
+
+.log-console::-webkit-scrollbar {
+  width: 8px;
+}
+
+.log-console::-webkit-scrollbar-track {
+  background: var(--bg-table-header);
+}
+
+.log-console::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+.log-entry {
+  display: grid;
+  grid-template-columns: 85px 65px 240px 1fr;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+  transition: background 0.1s ease;
+  word-break: break-word;
+}
+
+.log-entry:hover {
+  background: var(--bg-card-hover);
+}
+
+.log-time {
+  color: var(--text-dim);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.log-level {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.level-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--log-error-text);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.level-warn {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--log-warn-text);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.level-info {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--log-info-text);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.level-debug {
+  background: rgba(168, 85, 247, 0.15);
+  color: var(--log-debug-text);
+  border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
+.level-trace {
+  background: rgba(107, 114, 128, 0.2);
+  color: #9ca3af;
+  border: 1px solid rgba(107, 114, 128, 0.35);
+}
+
+.log-logger {
+  color: #818cf8;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.log-logger:hover {
+  text-decoration: underline;
+}
+
+.log-msg {
+  color: var(--text-main);
+}
+
+.log-entry.level-row-error .log-msg {
+  color: var(--log-error-text);
+}
+
+.log-entry.level-row-warn .log-msg {
+  color: var(--log-warn-text);
+}
+
+.log-empty-state {
+  margin: auto;
+  text-align: center;
+  color: var(--text-dim);
+  padding: 3rem 1rem;
+}
+
+.log-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.log-checkbox-label input[type="checkbox"] {
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+/* Logger Level Management Modal & Table */
+.loggers-table-wrapper {
+  max-height: 48vh;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-table);
+}
+
+.loggers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.loggers-table th {
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-table-header);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.loggers-table td {
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.logger-select-level {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.logger-select-level:focus {
+  border-color: var(--accent-cyan);
+}
+
+/* ==========================================================================
+   Responsive & Touch Optimizations (Mobile & iPad)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .log-viewer-card {
+    height: auto;
+    min-height: 0;
+    padding: 0.85rem;
+    border-radius: var(--radius-md);
+  }
+
+  .log-toolbar {
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .log-toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .log-toolbar-left,
+  .log-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .log-entry {
+    grid-template-columns: 1fr !important;
+    gap: 0.25rem;
+    padding: 0.55rem;
+    font-size: 0.78rem;
+  }
+}
+
+

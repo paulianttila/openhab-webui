@@ -23,6 +23,7 @@
     <module>org.openhab.ui.habot</module>
     <module>org.openhab.ui.habpanel</module>
     <module>org.openhab.ui.iconset.classic</module>
+    <module>org.openhab.ui.liveportal</module>
   </modules>
 
   <properties>

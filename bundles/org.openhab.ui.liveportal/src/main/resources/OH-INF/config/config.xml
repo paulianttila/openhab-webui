@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config-description:config-descriptions
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:config-description="https://openhab.org/schemas/config-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/config-description/v1.0.0
+	https://openhab.org/schemas/config-description-1.0.0.xsd">
+
+	<config-description uri="ui:liveportal">
+		<parameter name="defaultTab" type="text" required="false">
+			<label>Default Tab</label>
+			<description>The tab opened by default when launching Live Portal.</description>
+			<options>
+				<option value="items">Items</option>
+				<option value="semantic">Semantic Model</option>
+				<option value="persistence">Persistence Explorer</option>
+				<option value="events">Live Event Stream</option>
+				<option value="logs">Log Viewer</option>
+				<option value="mqtt">MQTT Monitor</option>
+			</options>
+			<default>items</default>
+		</parameter>
+		<parameter name="defaultTheme" type="text" required="false">
+			<label>Default Theme</label>
+			<description>Visual theme preset. The openHAB preset follows Main UI Light/Dark mode and bar styling automatically.</description>
+			<options>
+				<option value="openhab">openHAB Main UI (Auto Light/Dark)</option>
+				<option value="midnight">Midnight Portal (Dark Cyan)</option>
+			</options>
+			<default>openhab</default>
+		</parameter>
+		<parameter name="defaultStateFormat" type="text" required="false">
+			<label>Item State Format</label>
+			<description>Whether item states are shown formatted or raw by default.</description>
+			<options>
+				<option value="formatted">Formatted</option>
+				<option value="raw">Raw</option>
+			</options>
+			<default>formatted</default>
+		</parameter>
+		<parameter name="eventBufferLimit" type="integer" min="50" max="5000" required="false">
+			<label>Event Buffer Limit</label>
+			<description>Maximum number of events retained in the Live Event Stream view.</description>
+			<default>300</default>
+		</parameter>
+		<parameter name="logTailLines" type="integer" min="20" max="2000" required="false">
+			<label>Log Tail Lines</label>
+			<description>Initial number of historical log lines requested when connecting to /ws/logs.</description>
+			<default>150</default>
+		</parameter>
+		<parameter name="enableEventsMonitor" type="boolean" required="false">
+			<label>Show Events Tab</label>
+			<description>Show the Live Event Stream tab in Live Portal.</description>
+			<default>true</default>
+		</parameter>
+		<parameter name="enableLogViewer" type="boolean" required="false">
+			<label>Show Logs Tab</label>
+			<description>Show the Log Viewer tab and WebSocket status badge in Live Portal.</description>
+			<default>true</default>
+		</parameter>
+		<parameter name="enableMqttMonitor" type="boolean" required="false">
+			<label>Show MQTT Tab</label>
+			<description>Show the MQTT Monitor tab and enable server-side MQTT proxy endpoints (Admin only).</description>
+			<default>true</default>
+		</parameter>
+		<parameter name="discoverMqttBrokerThings" type="boolean" required="false">
+			<label>Use MQTT Things</label>
+			<description>Automatically expose existing openHAB mqtt:broker Bridge Things in the MQTT Monitor (reusing their
+				server-side credentials).</description>
+			<default>true</default>
+		</parameter>
+		<parameter name="defaultMqttTopicFilter" type="text" required="false">
+			<label>MQTT Topic Filter</label>
+			<description>Default MQTT subscription wildcard filter when opening a broker stream.</description>
+			<default>#</default>
+		</parameter>
+		<parameter name="mqttMaxPayloadBytes" type="integer" min="1024" max="1048576" required="false">
+			<label>Max MQTT Payload</label>
+			<description>Maximum payload size forwarded per MQTT message over SSE before truncation.</description>
+			<default>32768</default>
+		</parameter>
+		<parameter name="mqttSessionTimeoutMinutes" type="integer" min="0" max="1440" required="false">
+			<label>MQTT Timeout (min)</label>
+			<description>Maximum unattended duration of an MQTT SSE stream before automatic disconnect (0 = unlimited).</description>
+			<default>30</default>
+		</parameter>
+	</config-description>
+
+	<config-description uri="ui:liveportal:broker">
+		<parameter name="name" type="text" required="true">
+			<label>Broker Name</label>
+			<description>Display name shown in the Live Portal MQTT Monitor.</description>
+		</parameter>
+		<parameter name="host" type="text" required="true">
+			<label>Broker Host</label>
+			<description>Hostname or IP address of the MQTT broker. Supports ${ENV:VAR_NAME}.</description>
+		</parameter>
+		<parameter name="port" type="integer" min="1" max="65535" required="false">
+			<label>Broker Port</label>
+			<description>TCP/TLS port (defaults to 8883 when secure, 1883 otherwise).</description>
+		</parameter>
+		<parameter name="secure" type="boolean" required="false">
+			<label>Use TLS/SSL</label>
+			<description>Connect using TLS/SSL.</description>
+			<default>false</default>
+		</parameter>
+		<parameter name="username" type="text" required="false">
+			<label>Username</label>
+			<description>Optional MQTT broker username. Supports ${ENV:VAR_NAME}.</description>
+		</parameter>
+		<parameter name="password" type="text" required="false">
+			<label>Password</label>
+			<description>Optional MQTT broker password (stored server-side only). Supports ${ENV:VAR_NAME}.</description>
+			<context>password</context>
+		</parameter>
+		<parameter name="defaultTopicFilter" type="text" required="false">
+			<label>Default Topic Filter</label>
+			<description>Default subscription topic filter for this broker.</description>
+			<default>#</default>
+		</parameter>
+	</config-description>
+
+</config-description:config-descriptions>

@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description"
+    content="openHAB static web portal for automation monitoring, device controls, persistence analytics, live event streams, and log inspection.">
+  <meta name="theme-color" content="#e64a19">
+  <title>openHAB Live Portal</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="tile.svg">
+  <!-- Parallel CSS loading (eliminates @import waterfall) -->
+  <link rel="stylesheet" href="css/base/tokens.css">
+  <link rel="stylesheet" href="css/base/reset.css">
+  <link rel="stylesheet" href="css/components/header.css">
+  <link rel="stylesheet" href="css/components/controls.css">
+  <link rel="stylesheet" href="css/components/metrics.css">
+  <link rel="stylesheet" href="css/views/items.css">
+  <link rel="stylesheet" href="css/views/persistence.css">
+  <link rel="stylesheet" href="css/views/events.css">
+  <link rel="stylesheet" href="css/views/logs.css">
+  <link rel="stylesheet" href="css/views/semantic.css">
+  <link rel="stylesheet" href="css/views/mqtt.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="brand-wrapper">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2L2 12h3v8h6v-6h2v6h6v-8h3L12 2z" />
+        </svg>
+      </div>
+      <div class="brand-title">
+        openHAB
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (WCAG 2.1 AA Tablist Pattern) -->
+    <nav class="nav-tabs" role="tablist" aria-label="Portal Navigation">
+      <button class="nav-tab-btn active" role="tab" id="tab-items" aria-controls="view-items" aria-selected="true"
+        tabindex="0" data-tab="items" title="Items">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" />
+        </svg>
+        <span class="tab-label-full">Items</span>
+        <span class="tab-label-short">Items</span>
+      </button>
+      <button class="nav-tab-btn" role="tab" id="tab-semantic" aria-controls="view-semantic" aria-selected="false"
+        tabindex="-1" data-tab="semantic" title="Semantic Model Explorer">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 3L2 12h3v8h14v-8h3L12 3zm0 2.5l7 6.3V18H5v-6.2l7-6.3zM10 12h4v4h-4v-4z" />
+        </svg>
+        <span class="tab-label-full">Semantic Model</span>
+        <span class="tab-label-short">Semantic</span>
+      </button>
+      <button class="nav-tab-btn" role="tab" id="tab-persistence" aria-controls="view-persistence" aria-selected="false"
+        tabindex="-1" data-tab="persistence" title="Persistence Explorer">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
+        </svg>
+        <span class="tab-label-full">Persistence Explorer</span>
+        <span class="tab-label-short">Charts</span>
+      </button>
+      <button class="nav-tab-btn" role="tab" id="tab-events" aria-controls="view-events" aria-selected="false"
+        tabindex="-1" data-tab="events" title="Live Event Stream">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z" />
+        </svg>
+        <span class="tab-label-full">Live Event Stream</span>
+        <span class="tab-label-short">Events</span>
+      </button>
+      <button class="nav-tab-btn" role="tab" id="tab-logs" aria-controls="view-logs" aria-selected="false" tabindex="-1"
+        data-tab="logs" title="Log Viewer">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+        </svg>
+        <span class="tab-label-full">Log Viewer</span>
+        <span class="tab-label-short">Logs</span>
+      </button>
+      <button class="nav-tab-btn" role="tab" id="tab-mqtt" aria-controls="view-mqtt" aria-selected="false" tabindex="-1"
+        data-tab="mqtt" title="MQTT Monitor">
+        <svg class="nav-tab-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V17a1 1 0 0 1-2 0v-.07A8 8 0 0 1 4.07 10H5a1 1 0 0 1 0-2h-.93A8 8 0 0 1 11 4.07V5a1 1 0 0 1 2 0v-.93A8 8 0 0 1 19.93 11H19a1 1 0 0 1 0 2h.93A8 8 0 0 1 13 16.93zM12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4z"/>
+        </svg>
+        <span class="tab-label-full">MQTT Monitor</span>
+        <span class="tab-label-short">MQTT</span>
+      </button>
+
+      <!-- Mobile More Tab Button (Visible on mobile <= 768px) -->
+      <button class="nav-tab-btn nav-tab-btn-more" role="tab" id="nav-tab-more" aria-controls="nav-more-sheet"
+        aria-selected="false" aria-haspopup="dialog" aria-expanded="false" tabindex="-1" data-tab="more" title="More Applications">
+        <svg class="nav-tab-icon" id="nav-more-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+        </svg>
+        <span class="tab-label-short" id="nav-more-label">More</span>
+      </button>
+    </nav>
+
+    <!-- Header Status Badges -->
+    <div class="header-status">
+      <div class="connection-badge" id="connection-badge" role="status" aria-live="polite" title="openHAB Event Stream (SSE)" style="cursor: pointer;">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="connection-text" class="connection-text">SSE</span>
+      </div>
+      <div class="connection-badge" id="header-ws-badge" role="status" aria-live="polite" title="openHAB Log Stream (WebSocket /ws/logs)" style="cursor: pointer;">
+        <span class="pulse-dot" id="header-ws-dot" aria-hidden="true"></span>
+        <span id="header-ws-text" class="connection-text">WS</span>
+      </div>
+      <a class="header-btn-action" id="btn-header-mainui" href="../"
+        title="Return to openHAB Main UI" aria-label="Open openHAB Main UI" style="text-decoration: none;">
+        <span>🏠</span>
+        <span class="header-btn-label">Main UI</span>
+      </a>
+      <button class="header-btn-action" id="btn-header-auth"
+        title="Sign in with openHAB" aria-label="Sign in with openHAB">
+        <span id="header-auth-icon">👤</span>
+        <span id="header-auth-text" class="header-btn-label">Sign in</span>
+      </button>
+      <button class="header-btn-action" id="btn-header-settings"
+        title="Live Portal Settings" aria-label="Live Portal Settings">
+        <span>⚙️</span>
+        <span class="header-btn-label">Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile More Applications Bottom Sheet -->
+  <div id="nav-more-backdrop" class="nav-more-backdrop" style="display: none;" aria-hidden="true"></div>
+  <div id="nav-more-sheet" class="nav-more-sheet" style="display: none;" role="dialog" aria-modal="true" aria-label="More Applications">
+    <div class="nav-more-header">
+      <div class="nav-more-title-wrap">
+        <span class="nav-more-title-icon" aria-hidden="true">📱</span>
+        <span class="nav-more-title">More Applications</span>
+      </div>
+      <button type="button" class="nav-more-close" id="btn-close-more-sheet" aria-label="Close menu">✕</button>
+    </div>
+    <div class="nav-more-list" role="tablist" aria-label="Additional Navigation Views">
+      <button type="button" class="nav-more-item" data-tab="semantic" role="tab" aria-selected="false">
+        <div class="nav-more-icon-box" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald);">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3L2 12h3v8h14v-8h3L12 3zm0 2.5l7 6.3V18H5v-6.2l7-6.3zM10 12h4v4h-4v-4z" />
+          </svg>
+        </div>
+        <div class="nav-more-text">
+          <span class="nav-more-name">Semantic Model</span>
+          <span class="nav-more-desc">Locations, equipment &amp; point tags hierarchy</span>
+        </div>
+        <span class="nav-more-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="nav-more-item" data-tab="logs" role="tab" aria-selected="false">
+        <div class="nav-more-icon-box" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+          </svg>
+        </div>
+        <div class="nav-more-text">
+          <span class="nav-more-name">Log Viewer</span>
+          <span class="nav-more-desc">Live openhab.log streaming &amp; logger levels</span>
+        </div>
+        <span class="nav-more-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="nav-more-item" data-tab="mqtt" role="tab" aria-selected="false">
+        <div class="nav-more-icon-box" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V17a1 1 0 0 1-2 0v-.07A8 8 0 0 1 4.07 10H5a1 1 0 0 1 0-2h-.93A8 8 0 0 1 11 4.07V5a1 1 0 0 1 2 0v-.93A8 8 0 0 1 19.93 11H19a1 1 0 0 1 0 2h.93A8 8 0 0 1 13 16.93zM12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4z"/>
+          </svg>
+        </div>
+        <div class="nav-more-text">
+          <span class="nav-more-name">MQTT Monitor</span>
+          <span class="nav-more-desc">Live broker topic tree, messages &amp; publisher</span>
+        </div>
+        <span class="nav-more-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="main-content">
+
+    <!-- VIEW 1: Items & Controls Grid / List -->
+    <section id="view-items" class="view-panel" role="tabpanel" aria-labelledby="tab-items" tabindex="0">
+      <div class="items-view-card">
+        <!-- Toolbar: Badges, Filters, Actions & Full-Width Search -->
+        <div class="items-toolbar">
+          <!-- First Row: Status, Badges, Filters & Actions -->
+          <div class="items-toolbar-row">
+            <div class="items-toolbar-left">
+              <span class="portal-stat-badge" id="items-counter" aria-live="polite">
+                -- items
+              </span>
+
+              <!-- Item Type Filters -->
+              <div class="type-filter-group" id="item-type-filters" role="group" aria-label="Filter items by type">
+                <button class="filter-btn active" data-type="ALL">All</button>
+                <button class="filter-btn" data-type="Switch">Switches</button>
+                <button class="filter-btn" data-type="Dimmer">Dimmers</button>
+                <button class="filter-btn" data-type="Color">Colors</button>
+                <button class="filter-btn" data-type="Number">Numbers</button>
+                <button class="filter-btn" data-type="String">Strings</button>
+                <button class="filter-btn" data-type="DateTime">DateTime</button>
+                <button class="filter-btn" data-type="Contact">Contacts</button>
+                <button class="filter-btn" data-type="Rollershutter">Rollershutters</button>
+                <button class="filter-btn" data-type="Image">Images</button>
+                <button class="filter-btn" data-type="Group">Groups</button>
+              </div>
+            </div>
+
+            <div class="items-toolbar-right">
+              <!-- Reset Counters Button -->
+              <button class="btn-format-toggle" id="btn-reset-item-counters"
+                title="Reset all item update counters to 0" aria-label="Reset update counters"
+                style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+              </button>
+
+              <!-- State format toggle button -->
+              <button class="btn-format-toggle mode-formatted" id="btn-toggle-state-format"
+                title="Currently showing formatted states (e.g. 2 decimals / units). Click to show raw state values."
+                aria-label="Toggle between formatted and raw state values" aria-pressed="true"
+                style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Second Row: Dedicated Full-Width Search Input -->
+          <div class="items-search-row">
+            <div class="search-box items-search-box">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+              <input type="text" id="item-search-input" class="search-input"
+                placeholder="Search items by name, label, or type..." aria-label="Search items by name, label, or type">
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable Content Body (Table List View) -->
+        <div class="items-view-body" id="items-view-body">
+          <!-- Items Table Layout (List View) -->
+          <div class="items-list-wrapper" id="items-list-wrapper">
+            <table class="items-table" aria-label="Registered openHAB items list">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 330px;" class="sortable-th active-sort" data-sort-col="name" title="Click to sort by Item Name &amp; Label">
+                    <span class="th-content">
+                      <span>Item Name &amp; Label</span>
+                      <span class="sort-icon" aria-hidden="true">▲</span>
+                    </span>
+                  </th>
+                  <th scope="col" style="width: 140px;" class="sortable-th" data-sort-col="type" title="Click to sort by Type">
+                    <span class="th-content">
+                      <span>Type</span>
+                      <span class="sort-icon" aria-hidden="true">▲</span>
+                    </span>
+                  </th>
+                  <th scope="col" style="width: 240px;" class="sortable-th" data-sort-col="state" title="Click to sort by Current State">
+                    <span class="th-content">
+                      <span>Current State</span>
+                      <span class="sort-icon" aria-hidden="true">▲</span>
+                    </span>
+                  </th>
+                  <th scope="col" style="width: 85px; text-align: center;" class="sortable-th" data-sort-col="activity" title="Click to sort by updates">
+                    <span class="th-content" style="justify-content: center;">
+                      <span>Updates</span>
+                      <span class="sort-icon" aria-hidden="true">▼</span>
+                    </span>
+                  </th>
+                  <th scope="col" style="width: 180px;" class="sortable-th" data-sort-col="lastUpdated" title="Click to sort by Last Update Time">
+                    <span class="th-content">
+                      <span>Last Update</span>
+                      <span class="sort-icon" aria-hidden="true">▼</span>
+                    </span>
+                  </th>
+                  <th scope="col" style="width: 75px; text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="items-table-body">
+                <!-- Rendered dynamically by ItemsView.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Semantic Model Explorer -->
+    <section id="view-semantic" class="view-panel semantic-view" role="tabpanel" aria-labelledby="tab-semantic"
+      tabindex="0" style="display: none;" hidden>
+      <div class="semantic-view-card">
+        <!-- Semantic Toolbar -->
+        <div class="semantic-toolbar">
+          <!-- First Row: Perspectives -->
+          <div class="semantic-toolbar-row">
+            <div class="semantic-perspectives" role="tablist" aria-label="Semantic Perspectives">
+              <button class="perspective-btn active" data-perspective="location" title="Spatial Location Hierarchy">
+                <span>📍 By Location</span>
+              </button>
+              <button class="perspective-btn" data-perspective="equipment" title="Categorized Equipment Clusters">
+                <span>📦 By Equipment</span>
+              </button>
+              <button class="perspective-btn" data-perspective="property" title="Physical Telemetry by Property">
+                <span>📊 By Property</span>
+              </button>
+              <button class="perspective-btn" data-perspective="health" title="Semantic Model Health &amp; Diagnostics">
+                <span>🩺 Model Health</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Second Row: Dedicated Full-Width Search Input -->
+          <div class="semantic-search-row">
+            <div class="search-box semantic-search-box">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+              <input type="text" id="semantic-search" class="search-input" placeholder="Search locations, equipment, points..." aria-label="Search semantic model">
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Viewport Container -->
+        <div id="semantic-viewport">
+          <!-- Rendered dynamically by SemanticView.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Persistence Historical Explorer -->
+    <section id="view-persistence" class="view-panel persistence-view" role="tabpanel" aria-labelledby="tab-persistence"
+      tabindex="0" style="display: none;" hidden>
+      <div class="persistence-card">
+        <!-- Persistence Selector Toolbar -->
+        <div class="persistence-toolbar">
+          <!-- First Row: Status, Badges, Engine Selector & Time Window -->
+          <div class="persistence-toolbar-row">
+            <div class="persistence-toolbar-left">
+              <span class="portal-stat-badge" id="persisted-series-badge" aria-live="polite">
+                -- Persisted Series
+              </span>
+
+              <!-- Persistence Service Engine Selector -->
+              <div>
+                <select id="persistence-service-select" class="custom-select" style="min-width: 160px;"
+                  aria-label="Select persistence engine">
+                  <option value="" disabled selected>Loading services...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="persistence-toolbar-right">
+              <!-- Persistence View Mode Switcher (Graph vs Table View) -->
+              <div class="view-toggle-group" role="group" aria-label="Persistence display format">
+                <button class="view-toggle-btn active" id="btn-chart-mode" title="Chart Graph View"
+                  aria-label="Chart Graph View" aria-pressed="true">
+                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                    <path
+                      d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
+                  </svg>
+                  Graph View
+                </button>
+                <button class="view-toggle-btn" id="btn-table-mode" title="Data Table View" aria-label="Data Table View"
+                  aria-pressed="false">
+                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                    <path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z" />
+                  </svg>
+                  Table View
+                </button>
+              </div>
+
+              <!-- Time Window Selector Group -->
+              <div class="time-range-group" role="group" aria-label="Chart time window selector">
+                <button class="time-btn" data-range="1h">1h</button>
+                <button class="time-btn" data-range="6h">6h</button>
+                <button class="time-btn active" data-range="24h">24h</button>
+                <button class="time-btn" data-range="7d">7d</button>
+                <button class="time-btn" data-range="30d">30d</button>
+                <button class="time-btn" id="btn-custom-range" data-range="custom" title="Select custom time range">
+                  Custom 📅
+                </button>
+              </div>
+
+              <!-- Time Navigation Stepper Controls -->
+              <div class="time-nav-group" role="group" aria-label="Time navigation controls">
+                <button class="time-nav-btn" id="btn-time-prev" title="Step backward in time" aria-label="Step backward">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
+                    <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+                  </svg>
+                </button>
+                <button class="time-window-display" id="btn-time-window-display" title="Click to view or change time range" aria-label="Current time window">
+                  <span class="time-live-dot active" id="time-live-indicator" title="Live window (updates to present)"></span>
+                  <span id="time-window-label">Last 24 Hours</span>
+                </button>
+                <button class="time-nav-btn" id="btn-time-next" title="Step forward in time" aria-label="Step forward" disabled>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
+                    <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+                  </svg>
+                </button>
+                <button class="time-nav-btn btn-time-now" id="btn-time-now" title="Reset to live current time" aria-label="Reset to live current time">
+                  Now ⟲
+                </button>
+              </div>
+
+              <!-- Custom Time Range Popover Dropdown Card -->
+              <div class="custom-time-popover" id="custom-time-popover" style="display: none;" role="dialog" aria-modal="true" aria-label="Custom time range selector">
+                <div class="popover-header">
+                  <div class="popover-title">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;">
+                      <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/>
+                    </svg>
+                    Custom Time Range
+                  </div>
+                  <button type="button" class="popover-close-btn" id="btn-close-time-popover" title="Close" aria-label="Close dialog">✕</button>
+                </div>
+                <div class="popover-body">
+                  <div class="popover-shortcuts-label">Quick Presets</div>
+                  <div class="popover-shortcuts">
+                    <button type="button" class="btn-shortcut" data-shortcut="today">Today</button>
+                    <button type="button" class="btn-shortcut" data-shortcut="yesterday">Yesterday</button>
+                    <button type="button" class="btn-shortcut" data-shortcut="this-week">This Week</button>
+                    <button type="button" class="btn-shortcut" data-shortcut="last-7d">Last 7d</button>
+                    <button type="button" class="btn-shortcut" data-shortcut="this-month">This Month</button>
+                  </div>
+
+                  <div class="popover-form-grid">
+                    <div class="popover-field">
+                      <label for="custom-time-start">Start Time</label>
+                      <input type="datetime-local" id="custom-time-start" class="custom-datetime-input" />
+                    </div>
+                    <div class="popover-field">
+                      <label for="custom-time-end">End Time</label>
+                      <input type="datetime-local" id="custom-time-end" class="custom-datetime-input" />
+                    </div>
+                  </div>
+                  <div class="popover-error" id="custom-time-error" style="display: none;"></div>
+                </div>
+                <div class="popover-footer">
+                  <button type="button" class="btn btn-sm btn-popover-cancel" id="btn-cancel-custom-time">Cancel</button>
+                  <button type="button" class="btn btn-sm btn-popover-apply" id="btn-apply-custom-time">Apply Range</button>
+                </div>
+              </div>
+
+              <!-- Combined Export Dropdown Button -->
+              <div class="dropdown-export-wrapper">
+                <button class="btn-export" id="btn-export-dropdown-toggle" title="Export chart data (CSV / JSON)"
+                  aria-haspopup="true" aria-expanded="false" aria-label="Export chart data menu"
+                  style="padding: 0.45rem 0.6rem;">
+                  <svg aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;" viewBox="0 0 24 24">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                  </svg>
+                  <svg aria-hidden="true" style="width: 11px; height: 11px; fill: currentColor;" viewBox="0 0 24 24">
+                    <path d="M7 10l5 5 5-5z"/>
+                  </svg>
+                </button>
+                <div class="dropdown-export-menu" id="export-dropdown-menu" style="display: none;" role="menu">
+                  <button class="dropdown-export-item" id="btn-export-csv" role="menuitem">
+                    <svg aria-hidden="true" style="width: 13px; height: 13px; fill: currentColor;" viewBox="0 0 24 24">
+                      <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </svg>
+                    Export CSV
+                  </button>
+                  <button class="dropdown-export-item" id="btn-export-json" role="menuitem">
+                    <svg aria-hidden="true" style="width: 13px; height: 13px; fill: currentColor;" viewBox="0 0 24 24">
+                      <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </svg>
+                    Export JSON
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Second Row: Dedicated Full-Width Search Input Combobox -->
+          <div class="persistence-search-row">
+            <div class="searchable-item-combobox persistence-search-combobox">
+              <div class="searchable-input-wrapper">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input type="text" id="chart-item-search" class="searchable-input"
+                  placeholder="Type to search items or groups (e.g. Temp, Energy)..." autocomplete="off"
+                  aria-label="Search items for persistence chart" aria-autocomplete="list"
+                  aria-controls="chart-item-dropdown">
+                <button class="searchable-clear-btn" id="btn-clear-item-search" title="Clear search"
+                  aria-label="Clear persistence search">✕</button>
+              </div>
+              <!-- Custom dynamic dropdown results -->
+              <div class="searchable-dropdown-list" id="chart-item-dropdown" role="listbox"
+                aria-label="Persistence item search results">
+                <!-- Populated dynamically -->
+              </div>
+              <!-- Fallback native select kept in sync -->
+              <select id="chart-item-select" style="display: none;" aria-hidden="true">
+                <option value="" disabled selected>Loading...</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Display & Statistical Metrics (Card Body) -->
+        <div class="persistence-body">
+          <div class="chart-stats-banner" aria-label="Summary statistics for selected time series">
+            <div class="stat-pill stat-pill-selected-item">
+              <div class="stat-pill-label" id="label-stat-item">Selected Item</div>
+              <div class="stat-pill-value" id="stat-item-name"
+                style="color: var(--accent-cyan); font-size: 0.9rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                --</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label" id="label-stat-current">Current State</div>
+              <div class="stat-pill-value" id="stat-current" style="color: var(--accent-emerald);">--</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label" id="label-stat-min">Minimum</div>
+              <div class="stat-pill-value" id="stat-min">--</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label" id="label-stat-max">Maximum</div>
+              <div class="stat-pill-value" id="stat-max">--</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label" id="label-stat-avg">Average</div>
+              <div class="stat-pill-value" id="stat-avg">--</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label" id="label-stat-points">Data Points</div>
+              <div class="stat-pill-value" id="stat-points">0</div>
+            </div>
+          </div>
+
+          <!-- Group Members Indicator (Displayed when Group Item is selected) -->
+          <div id="group-members-container" class="group-members-bar" style="display: none;"></div>
+
+          <!-- Chart Canvas View -->
+          <div class="chart-wrapper" id="persistence-chart-wrapper">
+            <div class="persistence-empty-placeholder" id="persistence-empty-placeholder">
+              <div class="empty-icon-circle">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
+                </svg>
+              </div>
+              <h3>Select an item or group to inspect historical data</h3>
+              <p>Search by item name or group above, or choose an item from the combobox to visualize historical
+                time-series graphs, trends, and statistics.</p>
+            </div>
+            <canvas id="persistence-chart" role="img" aria-label="Historical item state time-series graph"
+              style="display: none;"></canvas>
+          </div>
+
+          <!-- Data Table View (Alternative to Chart) -->
+          <div class="persistence-table-wrapper" id="persistence-table-wrapper" style="display: none;">
+            <table class="persistence-data-table" aria-label="Historical persistence data points">
+              <thead>
+                <tr>
+                  <th style="width: 200px;">Timestamp</th>
+                  <th>Item / Series</th>
+                  <th style="width: 160px;">State / Value</th>
+                  <th style="width: 140px;">Delta Change</th>
+                </tr>
+              </thead>
+              <tbody id="persistence-table-body">
+                <tr>
+                  <td colspan="4" style="text-align: center; color: var(--text-dim); padding: 2rem;">No data points
+                    available</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Dedicated Real-Time Event Stream Monitor -->
+    <section id="view-events" class="view-panel" role="tabpanel" aria-labelledby="tab-events" tabindex="0"
+      style="display: none;" hidden>
+      <div class="event-monitor-card">
+        <div class="event-monitor-toolbar">
+          <!-- First Row: Status, Badges, Filters & Actions -->
+          <div class="event-toolbar-row">
+            <div class="event-toolbar-left">
+              <span class="portal-stat-badge telemetry-badge" id="event-stream-counter" title="Total SSE events in buffer">
+                0 Live SSE Events
+              </span>
+              <span class="portal-stat-badge-muted telemetry-badge" id="event-stream-rate" title="Event arrival throughput">
+                0 msg/min
+              </span>
+              <span class="portal-stat-badge-muted telemetry-badge" id="event-memory-badge" title="Estimated memory used by stored events">
+                ~0 KB
+              </span>
+
+              <!-- Event Type Filter -->
+              <div class="type-filter-group" id="event-type-filters" role="group" aria-label="Filter events by type">
+                <button class="filter-btn active" data-event-type="ALL">All Types</button>
+                <button class="filter-btn" data-event-type="ItemStateEvent">State</button>
+                <button class="filter-btn" data-event-type="ItemCommandEvent">Command</button>
+                <button class="filter-btn" data-event-type="ItemStateChangedEvent">Changed</button>
+              </div>
+            </div>
+
+            <div class="event-toolbar-right">
+              <!-- Buffer Size Selector -->
+              <div class="buffer-limit-wrapper">
+                <label for="event-buffer-limit" class="buffer-label">Buffer:</label>
+                <select id="event-buffer-limit" class="custom-select buffer-select" aria-label="Event buffer size">
+                  <option value="100">100 events</option>
+                  <option value="300" selected>300 events</option>
+                  <option value="500">500 events</option>
+                  <option value="1000">1,000 events</option>
+                  <option value="2500">2,500 events</option>
+                </select>
+              </div>
+
+              <!-- Action buttons -->
+              <button class="btn-export" id="btn-toggle-sse-connect" title="Disconnect SSE event stream"
+                aria-label="Connect or disconnect SSE event stream" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-toggle-stream-pause" title="Pause live event stream"
+                aria-label="Pause or resume live event stream" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-clear-event-feed" title="Clear current event list"
+                aria-label="Clear event feed list" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Second Row: Dedicated Full-Width Search Input -->
+          <div class="event-search-row">
+            <div class="search-box event-search-box">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+              <input type="text" id="event-search-input" class="search-input" placeholder="Filter events..."
+                aria-label="Filter events by text">
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Live Stream List -->
+        <div class="event-monitor-list" id="dedicated-event-feed-list" role="log" aria-live="polite"
+          aria-label="Real-time event feed log">
+          <!-- Populated in real-time -->
+        </div>
+
+        <!-- Mobile Floating Action Thumb Bar -->
+        <div class="event-floating-actions" id="event-floating-actions" aria-label="Event Stream Quick Actions">
+          <button type="button" class="btn-stream-fab" id="btn-fab-event-pause" title="Pause or resume live stream" aria-label="Pause or resume stream">⏸️</button>
+          <button type="button" class="btn-stream-fab" id="btn-fab-event-bottom" title="Scroll to latest event" aria-label="Scroll to latest event">⬇️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: Dedicated Log Viewer & Logger Manager -->
+    <section id="view-logs" class="view-panel" role="tabpanel" aria-labelledby="tab-logs" tabindex="0"
+      style="display: none;" hidden>
+      <div class="log-viewer-container">
+        <div class="log-viewer-card">
+          <!-- Log Viewer Toolbar -->
+          <!-- Log Viewer Toolbar -->
+          <div class="log-toolbar">
+            <!-- First Row: Level Filters, Badges & Actions -->
+            <div class="log-toolbar-row">
+              <div class="log-toolbar-left">
+                <span class="portal-stat-badge telemetry-badge" id="log-counter" title="Log lines buffer count">
+                  0 lines
+                </span>
+                <span class="portal-stat-badge-muted telemetry-badge" id="log-rate-badge" title="Log stream arrival throughput">
+                  0 msg/min
+                </span>
+                <span class="portal-stat-badge-muted telemetry-badge" id="log-memory-badge" title="Estimated memory used by stored log lines">
+                  ~0 KB
+                </span>
+
+                <!-- Level Filters -->
+                <div class="type-filter-group" id="log-level-filters" role="group" aria-label="Filter logs by level">
+                  <button class="filter-btn active" data-log-level="ALL">All</button>
+                  <button class="filter-btn" data-log-level="ERROR" style="color: var(--log-error-text);">ERROR</button>
+                  <button class="filter-btn" data-log-level="WARN" style="color: var(--log-warn-text);">WARN</button>
+                  <button class="filter-btn" data-log-level="INFO" style="color: var(--log-info-text);">INFO</button>
+                  <button class="filter-btn" data-log-level="DEBUG" style="color: var(--log-debug-text);">DEBUG</button>
+                </div>
+              </div>
+
+              <!-- Right-aligned action controls -->
+              <div class="log-toolbar-right">
+                <!-- Buffer Size Selector -->
+                <div class="buffer-limit-wrapper">
+                  <label for="log-buffer-limit" class="buffer-label">Buffer:</label>
+                  <select id="log-buffer-limit" class="custom-select buffer-select" aria-label="Log lines buffer size">
+                    <option value="250">250 lines</option>
+                    <option value="500">500 lines</option>
+                    <option value="1000" selected>1,000 lines</option>
+                    <option value="2500">2,500 lines</option>
+                    <option value="5000">5,000 lines</option>
+                  </select>
+                </div>
+
+                <!-- Stream actions -->
+                <button class="btn-export" id="btn-toggle-follow-tail" title="Auto-scroll: ON (click to disable)"
+                  aria-label="Toggle auto-scroll to latest log entries" aria-pressed="true"
+                  style="padding: 0.45rem 0.6rem; color: var(--accent-text); border-color: var(--accent-soft-border); background: var(--accent-soft-bg);">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                    <path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"/>
+                  </svg>
+                </button>
+                <button class="btn-export" id="btn-toggle-ws-connect" title="Connect log WebSocket stream"
+                  aria-label="Connect or disconnect log WebSocket stream" style="padding: 0.45rem 0.6rem;">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                    <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
+                  </svg>
+                </button>
+                <button class="btn-export" id="btn-toggle-log-pause" title="Pause live logs"
+                  aria-label="Pause or resume log stream" style="padding: 0.45rem 0.6rem;">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                  </svg>
+                </button>
+                <button class="btn-export" id="btn-clear-logs" title="Clear console buffer"
+                  aria-label="Clear log console buffer" style="padding: 0.45rem 0.6rem;">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                  </svg>
+                </button>
+                <button class="btn-export" id="btn-export-logs" title="Download logs as text file (.log)"
+                  aria-label="Download logs as text file" style="padding: 0.45rem 0.6rem;">
+                  <svg aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;" viewBox="0 0 24 24">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                  </svg>
+                </button>
+                <button class="btn-export" id="btn-toggle-loggers"
+                  title="View &amp; Configure Logger Levels via /rest/logging"
+                  aria-label="View and configure logger levels"
+                  style="border-color: var(--accent-cyan); color: var(--accent-cyan);">
+                  Loggers ⚙
+                </button>
+              </div>
+            </div>
+
+            <!-- Second Row: Dedicated Full-Width Search Input -->
+            <div class="log-search-row">
+              <div class="search-box log-search-box">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input type="text" id="log-search-input" class="search-input" placeholder="Search log text..."
+                  aria-label="Search log messages">
+              </div>
+            </div>
+          </div>
+
+          <!-- Console Terminal Output -->
+          <div class="log-console" id="log-console-output" role="log" aria-live="polite"
+            aria-label="Console log stream">
+            <div class="log-empty-state">
+              <svg aria-hidden="true" style="width: 44px; height: 44px; fill: currentColor; margin-bottom: 0.5rem;"
+                viewBox="0 0 24 24">
+                <path
+                  d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Mobile Floating Action Thumb Bar -->
+          <div class="log-floating-actions" id="log-floating-actions" aria-label="Log Stream Quick Actions">
+            <button type="button" class="btn-stream-fab" id="btn-fab-log-pause" title="Pause or resume log stream" aria-label="Pause or resume stream">⏸️</button>
+            <button type="button" class="btn-stream-fab" id="btn-fab-log-bottom" title="Scroll to bottom" aria-label="Scroll to bottom">⬇️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MQTT Broker & Live Topic Inspector View -->
+    <section id="view-mqtt" class="view-panel" role="tabpanel" aria-labelledby="tab-mqtt" tabindex="0" hidden>
+      <div class="mqtt-monitor-card">
+        <!-- Top Toolbar & Broker Selection -->
+        <div class="mqtt-monitor-toolbar">
+          <div class="mqtt-toolbar-row">
+            <div class="mqtt-toolbar-left">
+              <select id="mqtt-broker-select" class="custom-select" style="min-width: 170px;" aria-label="Select MQTT Broker">
+                <option value="" disabled selected>Loading brokers...</option>
+              </select>
+              <div class="connection-badge closed" id="mqtt-connection-badge" role="status" aria-live="polite">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span id="mqtt-connection-text">Disconnected</span>
+              </div>
+              <span class="portal-stat-badge telemetry-badge" id="stat-mqtt-count" title="Total messages received in current session">
+                0 msgs
+              </span>
+              <span class="portal-stat-badge-muted telemetry-badge" id="stat-mqtt-rate" title="Current message ingestion rate">
+                0 msg/s
+              </span>
+              <span class="portal-stat-badge-muted telemetry-badge" id="stat-mqtt-topics" title="Distinct active topics discovered">
+                0 topics
+              </span>
+              <span class="portal-stat-badge-muted telemetry-badge" id="stat-mqtt-bytes" title="Total payload data received">
+                0 KB
+              </span>
+            </div>
+
+            <div class="mqtt-toolbar-right">
+              <!-- Buffer Size Selector -->
+              <div class="buffer-limit-wrapper">
+                <label for="mqtt-buffer-limit" class="buffer-label">Buffer:</label>
+                <select id="mqtt-buffer-limit" class="custom-select buffer-select" aria-label="MQTT message buffer size">
+                  <option value="500" selected>500 msgs</option>
+                  <option value="1000">1,000 msgs</option>
+                  <option value="5000">5,000 msgs</option>
+                  <option value="10000">10,000 msgs</option>
+                </select>
+              </div>
+              <button class="btn-export" id="btn-mqtt-connect" title="Connect to MQTT broker"
+                aria-label="Connect or disconnect MQTT broker" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-mqtt-pause" title="Pause live message feed"
+                aria-label="Pause or resume live message feed" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-mqtt-clear" title="Clear message feed"
+                aria-label="Clear message feed" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-mqtt-export" title="Export captured messages to JSON"
+                aria-label="Export captured messages to JSON" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                </svg>
+              </button>
+              <button class="btn-export" id="btn-mqtt-config" title="Refresh MQTT brokers configured in openHAB"
+                aria-label="Refresh MQTT brokers" style="padding: 0.45rem 0.6rem;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Second Row: Full-Width Topic Filter Bar -->
+          <div class="mqtt-metrics-row">
+            <div class="mqtt-sub-box">
+              <label for="mqtt-sub-input" class="mqtt-sub-label">Topic Filter:</label>
+              <input type="text" id="mqtt-sub-input" class="form-input" value="#" placeholder="Topic filter (e.g. #, swegon2mqtt/#, shellies/#, $SYS/#)" aria-label="MQTT Subscription Topic">
+              <button class="btn-chart-link" id="btn-mqtt-sub" title="Update active subscription">Subscribe</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Segmented View Switcher (Tree vs Inspector vs Publish on <=768px) -->
+        <div class="mqtt-mobile-view-nav" id="mqtt-mobile-view-nav" role="tablist" aria-label="Mobile MQTT View Mode">
+          <button type="button" class="mqtt-mobile-tab-btn active" id="btn-mqtt-mob-tree" data-mob-view="tree" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+            <span>Topics</span>
+          </button>
+          <button type="button" class="mqtt-mobile-tab-btn" id="btn-mqtt-mob-inspector" data-mob-view="inspector" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <span>Inspector</span>
+          </button>
+          <button type="button" class="mqtt-mobile-tab-btn" id="btn-mqtt-mob-publish" data-mob-view="publish" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            <span>Publish</span>
+          </button>
+        </div>
+
+        <!-- Main Body: Two-Column Split (Left: Hierarchical Topic Tree & Publisher, Right: Topic Inspector & Formats) -->
+        <div class="mqtt-main-split show-mob-tree">
+          <!-- Left Column -->
+          <aside class="mqtt-sidebar">
+            <!-- Topic Tree Explorer -->
+            <div class="mqtt-panel-card">
+              <div class="mqtt-panel-header">
+                <span class="mqtt-panel-title">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+                  Topic Explorer
+                </span>
+                <div class="mqtt-tree-actions">
+                  <button class="btn-export btn-xs" id="btn-mqtt-expand-tree" title="Expand all topic folders" aria-label="Expand all topic folders" style="padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"/></svg>
+                  </button>
+                  <button class="btn-export btn-xs" id="btn-mqtt-collapse-tree" title="Collapse all topic folders" aria-label="Collapse all topic folders" style="padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z"/></svg>
+                  </button>
+                  <button class="btn-export btn-xs" id="btn-mqtt-reset-tree" title="Show all topics" aria-label="Show all topics" style="padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="mqtt-tree-search-wrapper">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z" /></svg>
+                <input type="text" id="mqtt-tree-search" class="search-input search-input-sm" placeholder="Filter topic tree..." aria-label="Filter topic tree">
+              </div>
+              <div class="mqtt-tree-container" id="mqtt-tree-container" role="tree" aria-label="Observed MQTT Topics">
+                <div class="mqtt-empty-tree">Waiting for incoming messages...</div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Column: Selected Topic Inspector & Format Viewer -->
+          <section class="mqtt-inspector-wrapper">
+            <div class="mqtt-inspector-header">
+              <div class="mqtt-topic-summary-row">
+                <div class="mqtt-topic-path-box">
+                  <button class="btn-export btn-xs" id="btn-mqtt-unselect-topic" title="Deselect topic and show all messages" aria-label="Back to all topics" style="display: none; padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                  </button>
+                  <span id="mqtt-selected-topic-title" class="mqtt-topic-title-badge">Select a Topic from the Tree</span>
+                  <button class="btn-export btn-xs" id="btn-copy-topic-name" title="Copy topic name" aria-label="Copy topic name" style="display: none; padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                  </button>
+                </div>
+                <div class="mqtt-topic-meta-chips" id="mqtt-topic-meta-chips" style="display: none;">
+                  <span class="mqtt-chip chip-accent" id="chip-topic-qos">QoS 0</span>
+                  <span class="mqtt-chip" id="chip-topic-retain" style="display: none;">Retained</span>
+                  <span class="mqtt-chip" id="chip-topic-count">0 msgs</span>
+                  <span class="mqtt-chip" id="chip-topic-time">Never</span>
+                </div>
+              </div>
+
+              <!-- Format Selector Pills Bar -->
+              <div class="mqtt-format-bar">
+                <div class="mqtt-format-pills" role="tablist" aria-label="Payload Format">
+                  <button class="mqtt-format-pill active" id="btn-fmt-raw" data-format="raw" role="tab" aria-selected="true">Raw</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-json" data-format="json" role="tab" aria-selected="false">JSON</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-diff" data-format="diff" role="tab" aria-selected="false">Diff vs Previous</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-table" data-format="table" role="tab" aria-selected="false">History Table</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-graph" data-format="graph" role="tab" aria-selected="false">History Graph</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-stream" data-format="stream" role="tab" aria-selected="false">Live Feed</button>
+                  <button class="mqtt-format-pill" id="btn-fmt-publish" data-format="publish" role="tab" aria-selected="false">Publish</button>
+                </div>
+
+                <div class="mqtt-format-actions">
+                  <label class="checkbox-label" id="mqtt-autoscroll-label" style="font-size: 0.78rem; cursor: pointer; display: none;">
+                    <input type="checkbox" id="mqtt-autoscroll" checked> Auto-scroll
+                  </label>
+                  <button class="btn-export btn-xs" id="btn-copy-payload" title="Copy current payload" aria-label="Copy current payload" style="padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                  </button>
+                  <button class="btn-export btn-xs" id="btn-export-topic-history" title="Download topic history as JSON" aria-label="Export topic history" style="padding: 0.25rem 0.4rem;">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Content Panels -->
+            <div class="mqtt-panel-content">
+              <!-- 1. Raw Format Panel -->
+              <div id="mqtt-view-raw" class="mqtt-panel-view" style="display: flex; flex: 1; flex-direction: column;">
+                <div class="mqtt-raw-box" id="mqtt-raw-payload-content">
+                  <div class="mqtt-empty-box">Select a topic on the left to inspect its raw payload.</div>
+                </div>
+              </div>
+
+              <!-- 2. Formatted JSON Panel -->
+              <div id="mqtt-view-json" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-json-box" id="mqtt-json-payload-content">
+                  <div class="mqtt-empty-box">Select a topic on the left to inspect its formatted JSON.</div>
+                </div>
+              </div>
+
+              <!-- 3. Diff vs Previous Panel -->
+              <div id="mqtt-view-diff" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-diff-card">
+                  <div class="mqtt-diff-summary" id="mqtt-diff-summary">
+                    <span>Comparing latest update against previous received message.</span>
+                  </div>
+                  <div class="mqtt-diff-content" id="mqtt-diff-content">
+                    <div class="mqtt-empty-box">Select a topic with 2+ updates to see payload differences.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. Historical Values Table Panel -->
+              <div id="mqtt-view-table" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-table-toolbar">
+                  <div class="mqtt-table-search-box">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z" /></svg>
+                    <input type="text" id="mqtt-table-search" class="search-input search-input-sm" placeholder="Filter historical values..." aria-label="Filter historical values">
+                  </div>
+                  <span id="mqtt-table-count-label" class="text-muted" style="font-size: 0.75rem;">0 entries</span>
+                </div>
+                <div class="mqtt-history-table-wrapper">
+                  <table class="mqtt-history-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 50px;">#</th>
+                        <th style="width: 140px;">Timestamp</th>
+                        <th>Payload</th>
+                        <th style="width: 80px;">Delta</th>
+                        <th style="width: 60px;">QoS</th>
+                        <th style="width: 70px;">Retain</th>
+                        <th style="width: 60px;">Bytes</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mqtt-history-tbody">
+                      <tr>
+                        <td colspan="7" class="mqtt-empty-box" style="padding: 2rem;">No historical values captured for this topic yet.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- 5. Historical Values Graph Panel -->
+              <div id="mqtt-view-graph" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-graph-toolbar">
+                  <div class="mqtt-graph-prop-select" id="mqtt-graph-prop-select-box" style="display: none;">
+                    <label for="mqtt-graph-prop">Property:</label>
+                    <select id="mqtt-graph-prop" class="select-control select-control-sm"></select>
+                  </div>
+                  <div class="mqtt-graph-metrics">
+                    <span class="mqtt-chip" id="mqtt-graph-stat-min">Min: -</span>
+                    <span class="mqtt-chip" id="mqtt-graph-stat-max">Max: -</span>
+                    <span class="mqtt-chip" id="mqtt-graph-stat-avg">Avg: -</span>
+                    <span class="mqtt-chip chip-accent" id="mqtt-graph-stat-cur">Current: -</span>
+                  </div>
+                </div>
+                <div class="mqtt-chart-container">
+                  <canvas id="mqtt-topic-chart"></canvas>
+                  <div id="mqtt-chart-empty" class="mqtt-empty-box" style="position: absolute; inset: 0;">
+                    Select a topic with numeric or JSON telemetry to visualize real-time charts.
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6. Live Feed Panel -->
+              <div id="mqtt-view-stream" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-messages-list" id="mqtt-messages-list" role="feed" aria-label="Live MQTT message stream">
+                  <div class="mqtt-stream-empty">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 44px; height: 44px; fill: var(--text-dim); margin-bottom: 0.5rem;">
+                      <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V17a1 1 0 0 1-2 0v-.07A8 8 0 0 1 4.07 10H5a1 1 0 0 1 0-2h-.93A8 8 0 0 1 11 4.07V5a1 1 0 0 1 2 0v-.93A8 8 0 0 1 19.93 11H19a1 1 0 0 1 0 2h.93A8 8 0 0 1 13 16.93zM12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4z"/>
+                    </svg>
+                    <p>No messages received yet. Connect to an MQTT broker above to begin monitoring.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 7. Publish Message Panel -->
+              <div id="mqtt-view-publish" class="mqtt-panel-view" style="display: none; flex: 1; flex-direction: column;">
+                <div class="mqtt-publisher-panel-card">
+                  <div class="mqtt-publisher-panel-header">
+                    <div>
+                      <h4 class="mqtt-panel-title" style="margin: 0 0 0.25rem 0; font-size: 0.95rem;">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; fill: currentColor; margin-right: 0.35rem;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                        Publish Message
+                      </h4>
+                      <div class="text-muted" style="font-size: 0.78rem;">Publish arbitrary payloads to any topic on the connected broker</div>
+                    </div>
+                  </div>
+                  <form id="mqtt-publish-form" class="mqtt-publish-form">
+                    <div class="mqtt-form-group">
+                      <label for="mqtt-pub-topic">Topic <span style="color: var(--accent-rose); font-weight: bold;">*</span></label>
+                      <input type="text" id="mqtt-pub-topic" class="mqtt-form-input" placeholder="e.g. home/livingroom/light/set" required autocomplete="off">
+                    </div>
+                    <div class="mqtt-form-row">
+                      <div class="mqtt-form-group" style="flex: 1.2;">
+                        <label for="mqtt-pub-type">Payload Type</label>
+                        <select id="mqtt-pub-type" class="select-control">
+                          <option value="json" selected>JSON</option>
+                          <option value="plain">Plain Text</option>
+                          <option value="number">Number</option>
+                          <option value="boolean">Boolean (true / false)</option>
+                          <option value="openhab">openHAB State (ON / OFF)</option>
+                        </select>
+                      </div>
+                      <div class="mqtt-form-group" style="flex: 1;">
+                        <label for="mqtt-pub-qos">QoS</label>
+                        <select id="mqtt-pub-qos" class="select-control">
+                          <option value="0">0 - At most once</option>
+                          <option value="1">1 - At least once</option>
+                          <option value="2">2 - Exactly once</option>
+                        </select>
+                      </div>
+                      <div class="mqtt-form-group" style="flex: 1;">
+                        <label for="mqtt-pub-retain">Options</label>
+                        <label class="checkbox-label" for="mqtt-pub-retain">
+                          <input type="checkbox" id="mqtt-pub-retain"> Retain Message
+                        </label>
+                      </div>
+                    </div>
+                    <div class="mqtt-form-group" style="flex: 1; display: flex; flex-direction: column;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <label for="mqtt-pub-payload">Payload</label>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                          <button type="button" class="btn-export btn-xs" id="btn-copy-current-to-payload" title="Copy the latest received payload from topic history into this editor">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; fill: currentColor; margin-right: 0.25rem;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                            Copy Current Value
+                          </button>
+                          <button type="button" class="btn-export btn-xs" id="btn-format-json-payload" title="Beautify JSON indentation">
+                            Format JSON
+                          </button>
+                        </div>
+                      </div>
+                      <textarea id="mqtt-pub-payload" class="mqtt-payload-textarea" placeholder='{\n  "state": "ON"\n}'></textarea>
+                    </div>
+                    <div class="mqtt-publish-actions-row">
+                      <button type="submit" class="btn-chart-link" id="btn-mqtt-publish-submit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor; margin-right: 0.35rem;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                        Publish Message
+                      </button>
+                      <div id="mqtt-pub-status" class="mqtt-pub-status" style="display: none; flex: 1;"></div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Live Portal Preferences Modal Dialog -->
+  <div id="modal-auth-token" class="app-modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modal-auth-title">
+    <div class="app-modal-card">
+      <div class="app-modal-header">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.25rem;" aria-hidden="true">⚙️</span>
+          <h3 id="modal-auth-title" style="font-size: 1rem; font-weight: 700; color: var(--text-main);">Live Portal Settings</h3>
+        </div>
+        <button class="app-modal-close" id="btn-modal-close-token" title="Close" aria-label="Close dialog">✕</button>
+      </div>
+      <form id="form-auth-token">
+        <div class="app-modal-body">
+          <div style="margin-bottom: 1.15rem;">
+            <label for="modal-theme-select"
+              style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.35rem;">
+              Theme Preset
+            </label>
+            <select id="modal-theme-select" class="select-control" style="width: 100%;">
+              <option value="openhab">openHAB Main UI (Auto Light/Dark)</option>
+              <option value="midnight">Midnight Portal (Dark Cyan)</option>
+            </select>
+            <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.4; margin: 0.35rem 0 0;">
+              The openHAB preset automatically follows Main UI's Light/Dark mode and navbar bar style.
+            </p>
+          </div>
+
+          <div style="margin-bottom: 1.15rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color);">
+            <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.35rem;">
+              Add-on Configuration
+            </div>
+            <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; margin: 0 0 0.55rem;">
+              Default tab, tab visibility (Events/Logs/MQTT), buffer limits, and MQTT proxy settings are managed in openHAB.
+            </p>
+            <a href="../settings/addons/ui-liveportal" class="btn-export btn-xs" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+              Open in openHAB Settings ↗
+            </a>
+          </div>
+
+          <details style="padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
+            <summary style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); cursor: pointer; margin-bottom: 0.5rem;">
+              Optional: Manual API Token Fallback
+            </summary>
+            <input type="password" id="modal-token-input" class="form-input"
+              placeholder="Paste API token (oh.admin.xyz...) — optional if signed in"
+              style="width: 100%; margin-bottom: 0.35rem;" autocomplete="current-password" />
+            <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.4; margin: 0;">
+              Normally not needed — use the <strong>Sign in</strong> button in the header for native openHAB OAuth2 authentication.
+            </p>
+          </details>
+
+          <div id="modal-auth-status" class="modal-cmd-status" style="display: none; margin-top: 0.5rem;"></div>
+        </div>
+        <div class="app-modal-footer"
+          style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <button type="button" class="btn-export" id="btn-modal-clear-token"
+            style="color: var(--accent-rose); border-color: rgba(239, 68, 68, 0.4);"
+            title="Reset local overrides">
+            Reset Local
+          </button>
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn-export" id="btn-modal-cancel-token">Cancel</button>
+            <button type="submit" class="btn-export" id="btn-modal-save-token"
+              style="background: var(--oh-theme-color); color: #ffffff; font-weight: 700; border-color: transparent;">
+              Save
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Item Command & State Update Modal Dialog -->
+  <div id="modal-item-command" class="app-modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modal-cmd-title">
+    <div class="app-modal-card" style="max-width: 540px; width: 92vw;">
+      <div class="app-modal-header">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.25rem;" aria-hidden="true">⚡</span>
+          <div>
+            <h3 id="modal-cmd-title" style="font-size: 1rem; font-weight: 700; color: var(--text-main); margin: 0;">Send
+              Command / Update State</h3>
+            <div id="modal-cmd-subtitle" style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">
+              ItemName</div>
+          </div>
+        </div>
+        <button class="app-modal-close" id="btn-modal-close-cmd" title="Close" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="app-modal-body" style="padding: 1.25rem;">
+        <!-- Item Overview Bar -->
+        <div class="modal-cmd-meta-box">
+          <div class="modal-cmd-meta-row">
+            <span class="modal-cmd-meta-label">Label:</span>
+            <span class="modal-cmd-meta-val" id="modal-cmd-item-label">-</span>
+          </div>
+          <div class="modal-cmd-meta-row">
+            <span class="modal-cmd-meta-label">Type:</span>
+            <span class="modal-cmd-meta-val" id="modal-cmd-item-type">-</span>
+          </div>
+          <div class="modal-cmd-meta-row">
+            <span class="modal-cmd-meta-label">Current State:</span>
+            <span class="modal-cmd-meta-val" id="modal-cmd-item-state"
+              style="font-weight: 600; color: var(--accent-cyan);">-</span>
+          </div>
+        </div>
+
+        <!-- Segmented Mode Tabs -->
+        <div class="modal-cmd-mode-selector" role="tablist" aria-label="Action Mode">
+          <button type="button" class="modal-cmd-mode-btn active" id="btn-mode-command" role="tab" aria-selected="true"
+            data-mode="command">
+            ⚡ Send Command
+          </button>
+          <button type="button" class="modal-cmd-mode-btn" id="btn-mode-update" role="tab" aria-selected="false"
+            data-mode="update">
+            📝 Post State Update
+          </button>
+        </div>
+
+        <!-- Specialized Visual Controls (Color Picker / Sliders / DateTime) -->
+        <div id="modal-cmd-specialized-container" class="cmd-specialized-box"
+          style="display: none; margin-bottom: 1rem;">
+          <!-- Populated dynamically based on item type -->
+        </div>
+
+        <!-- Quick Pick Chips Section -->
+        <div id="modal-cmd-chips-section" style="margin-bottom: 1rem;">
+          <label id="modal-cmd-chips-label" class="modal-cmd-input-label">Supported Commands:</label>
+          <div id="modal-cmd-quick-chips" class="modal-cmd-chips-container">
+            <!-- Dynamically populated chips -->
+          </div>
+        </div>
+
+        <!-- Payload Input -->
+        <div style="margin-bottom: 1.25rem;">
+          <label for="modal-cmd-payload-input" id="modal-cmd-payload-label" class="modal-cmd-input-label">Command Payload:</label>
+          <div class="cmd-payload-input-wrap">
+            <input type="text" id="modal-cmd-payload-input" class="form-input"
+              placeholder="Enter payload value"
+              style="width: 100%; padding: 0.65rem 0.85rem; font-size: 0.95rem; font-family: var(--font-mono);"
+              autocomplete="off" />
+            <button type="button" id="modal-cmd-unit-badge" class="cmd-unit-badge" style="display: none;"
+              title="Item Unit of Measurement (click to toggle unit in payload)"></button>
+          </div>
+        </div>
+
+        <!-- Status Message / Feedback -->
+        <div id="modal-cmd-status-msg" class="modal-cmd-status" style="display: none;"></div>
+
+        <!-- Actions -->
+        <div
+          style="display: flex; gap: 0.6rem; justify-content: flex-end; align-items: center; margin-top: 1rem; flex-wrap: wrap;">
+          <button type="button" class="btn-export" id="btn-modal-cancel-cmd"
+            style="padding: 0.55rem 1rem;">Cancel</button>
+          <button type="button" class="btn-export" id="btn-modal-post-update"
+            style="padding: 0.55rem 1.1rem; background: var(--accent); border-color: var(--accent-shade); color: var(--accent-on-solid); font-weight: 700; display: none;"
+            title="Post state update via /rest/items/{name}/state (updates openHAB state without hardware actuation)">
+            Post Update
+          </button>
+          <button type="button" class="btn-export" id="btn-modal-send-command"
+            style="padding: 0.55rem 1.1rem; background: var(--accent); border-color: var(--accent-shade); color: var(--accent-on-solid); font-weight: 700;"
+            title="Send command via /rest/items/{name} (triggers hardware bindings and rules)">
+            ⚡ Send Command
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Preview Lightbox Modal -->
+  <div id="modal-image-preview" class="app-modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modal-image-title">
+    <div class="app-modal-card" style="max-width: 800px; width: 90vw;">
+      <div class="app-modal-header">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.25rem;" aria-hidden="true">🖼️</span>
+          <h3 id="modal-image-title" style="font-size: 1rem; font-weight: 700; color: var(--text-main);">Image Preview
+          </h3>
+        </div>
+        <button class="app-modal-close" id="btn-modal-close-image" title="Close" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="app-modal-body"
+        style="padding: 1rem; text-align: center; background: rgba(0, 0, 0, 0.4); max-height: 75vh; overflow: auto;">
+        <img id="modal-image-img" src="" alt="Full preview"
+          style="max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--radius-md); box-shadow: 0 4px 16px rgba(0,0,0,0.5);" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Logger Levels Management Modal Dialog -->
+  <div id="logger-levels-panel" class="app-modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modal-loggers-title">
+    <div class="app-modal-card modal-lg">
+      <div class="app-modal-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.25rem;" aria-hidden="true">⚙️</span>
+          <div>
+            <h3 id="modal-loggers-title" style="font-size: 1rem; font-weight: 700; color: var(--text-main);">Loggers &amp; Threshold Levels (/rest/logging)</h3>
+            <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;">Inspect and adjust logging levels for specific openHAB packages and bindings</p>
+          </div>
+        </div>
+        <button class="app-modal-close" id="btn-modal-close-loggers" title="Close" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="app-modal-body" style="display: flex; flex-direction: column; gap: 1rem; max-height: calc(85vh - 130px); overflow: hidden;">
+        <!-- Top controls row: Filter & Refresh -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <div class="search-box" style="flex: 1; min-width: 220px;">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
+            <input type="text" id="logger-filter-input" class="search-input" placeholder="Filter loggers by package name..." aria-label="Filter loggers by name">
+          </div>
+          <button class="btn-export" id="btn-refresh-loggers" aria-label="Refresh logger list">
+            Refresh List
+          </button>
+        </div>
+
+        <!-- Quick Add Logger row -->
+        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.75rem; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+          <input type="text" id="new-logger-name" class="form-input"
+            placeholder="Add logger package (e.g. org.openhab.automation.jsscripting)"
+            style="flex: 1; min-width: 240px; font-size: 0.82rem;"
+            aria-label="New logger package name">
+          <select id="new-logger-level" class="logger-select-level" style="height: 32px;"
+            aria-label="New logger threshold level">
+            <option value="DEBUG">DEBUG</option>
+            <option value="INFO" selected>INFO</option>
+            <option value="WARN">WARN</option>
+            <option value="ERROR">ERROR</option>
+            <option value="TRACE">TRACE</option>
+            <option value="DEFAULT">DEFAULT</option>
+          </select>
+          <button class="btn-export" id="btn-add-logger"
+            style="border-color: var(--accent-emerald); color: var(--accent-emerald);"
+            aria-label="Set logger level">Set Level</button>
+        </div>
+
+        <!-- Table of Loggers (Scrollable) -->
+        <div class="loggers-table-wrapper">
+          <table class="loggers-table" aria-label="openHAB logger packages and active levels">
+            <thead>
+              <tr>
+                <th scope="col">Logger Name / Package</th>
+                <th scope="col" style="width: 140px;">Active Level</th>
+                <th scope="col" style="width: 120px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="loggers-table-body">
+              <tr>
+                <td colspan="3" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">Click 'Logger Levels' to load loggers</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="app-modal-footer">
+        <span style="font-size: 0.78rem; color: var(--text-dim);" id="loggers-count-label">0 loggers</span>
+        <button class="btn-export" id="btn-modal-close-loggers-footer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/persistence.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+
+</html>
