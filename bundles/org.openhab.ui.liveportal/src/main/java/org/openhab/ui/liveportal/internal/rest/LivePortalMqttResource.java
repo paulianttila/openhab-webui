@@ -119,6 +119,55 @@ public class LivePortalMqttResource implements RESTResource {
     }
 
     @GET
+    @Path("/events")
+    @Produces(MediaType.SERVER_SENT_EVENTS)
+    @Operation(summary = "Opens a multiplexed SSE stream of MQTT messages across one or more configured brokers.", responses = {
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "400", description = "At least one broker parameter is required"),
+            @ApiResponse(responseCode = "403", description = "MQTT monitor disabled"),
+            @ApiResponse(responseCode = "404", description = "No matching brokers found"),
+            @ApiResponse(responseCode = "503", description = "MQTT transport feature not installed") })
+    public void streamMultiplexedEvents(
+            @QueryParam("broker") @Parameter(description = "Broker IDs (repeatable)") @Nullable List<String> brokerIds,
+            @QueryParam("topic") @Nullable String topicFilter, @Context Sse sse, @Context SseEventSink sink,
+            @Context HttpServletResponse response) {
+        if (!livePortalTile.getConfiguration().enableMqttMonitor) {
+            response.setStatus(Status.FORBIDDEN.getStatusCode());
+            sink.close();
+            return;
+        }
+        MqttProxyService proxy = this.mqttProxyService.get();
+        if (proxy == null) {
+            response.setStatus(Status.SERVICE_UNAVAILABLE.getStatusCode());
+            sink.close();
+            return;
+        }
+        if (brokerIds == null || brokerIds.isEmpty()) {
+            response.setStatus(Status.BAD_REQUEST.getStatusCode());
+            sink.close();
+            return;
+        }
+        boolean anyValid = brokerIds.stream().anyMatch(proxy::hasBroker);
+        if (!anyValid) {
+            response.setStatus(Status.NOT_FOUND.getStatusCode());
+            sink.close();
+            return;
+        }
+        response.addHeader(X_ACCEL_BUFFERING_HEADER, "no");
+        response.addHeader(HttpHeaders.CONTENT_ENCODING, "identity");
+        response.setContentType(MediaType.SERVER_SENT_EVENTS);
+        try {
+            response.flushBuffer();
+        } catch (IOException e) {
+            logger.trace("flush buffer failed", e);
+        }
+
+        if (!proxy.subscribeMany(brokerIds, topicFilter, sse, sink)) {
+            sink.close();
+        }
+    }
+
+    @GET
     @Path("/brokers/{brokerId}/events")
     @Produces(MediaType.SERVER_SENT_EVENTS)
     @Operation(summary = "Opens an SSE stream of MQTT messages for a configured broker.", responses = {

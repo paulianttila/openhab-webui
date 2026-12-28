@@ -159,7 +159,7 @@ final class MqttBrokerSession implements MqttMessageSubscriber {
                 client.sendEvent("timeout", Map.of("reason", "idle_timeout", "brokerId", brokerId));
                 client.close();
                 dead.add(client);
-            } else if (!client.sendEvent("alive", Map.of("interval", MqttProxyService.ALIVE_INTERVAL_SECONDS))) {
+            } else if (!client.sendHeartbeatIfDue(now, MqttProxyService.ALIVE_INTERVAL_SECONDS)) {
                 dead.add(client);
             }
         }

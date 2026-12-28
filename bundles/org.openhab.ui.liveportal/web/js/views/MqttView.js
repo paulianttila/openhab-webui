@@ -19,24 +19,25 @@ import { escapeHtml } from '../core/utils.js';
 import { Icons } from '../core/icons.js';
 import { tryParseJson, computeJsonDiff, highlightJson } from '../core/diff.js';
 import { destroyChart, createSingleSeriesChart } from '../core/charts.js';
+import { initSplitResizer } from '../components/SplitResizer.js';
 
 export class MqttView {
   constructor() {
     this.client = null;
     this.status = 'disconnected'; // 'disconnected' | 'connecting' | 'connected' | 'error' | 'timeout'
-    this.activeProfile = null;
     this.activeFormat = 'raw'; // 'raw' | 'json' | 'diff' | 'table' | 'graph' | 'stream' | 'publish'
-    this.selectedTopic = null;
+    this.selectedTopic = null; // composite key: `${brokerId}::${topic}` (or `${brokerId}::` for broker root)
     this._hiddenTimer = null;
+    this.subscribeTopic = '#';
 
     // Buffers
     this.messages = []; // all messages (max buffer size)
     const savedMax = typeof localStorage !== 'undefined' ? parseInt(localStorage.getItem('openhab_mqtt_max_buffer'), 10) : NaN;
     this.maxGlobalMessages = !isNaN(savedMax) && savedMax > 0 ? savedMax : 500;
-    this.topicHistory = new Map(); // topic -> Array<msg> (max 100 per topic)
+    this.topicHistory = new Map(); // topicKey (`brokerId::topic`) -> Array<msg> (max 100 per topic)
     this.maxTopicHistory = 100;
 
-    // Topic Tree Trie
+    // Topic Tree Trie (top-level children are brokers)
     this.treeRoot = this.createTreeNode('', '');
     this.expandedPaths = new Set();
     this.treeSearchQuery = '';
@@ -59,7 +60,8 @@ export class MqttView {
 
     // Server-managed brokers (populated via /rest/ui/liveportal/mqtt/brokers)
     this.profiles = {};
-    this.activeProfile = null;
+    this.selectedBrokers = new Set();
+    this.brokerStatus = new Map(); // brokerId -> 'disconnected' | 'connecting' | 'connected' | 'error'
 
     // Mobile Master-Detail State
     this.mobileView = 'tree';
@@ -88,10 +90,29 @@ export class MqttView {
     }
   }
 
-  createTreeNode(segment, fullPath) {
+  makeTopicKey(brokerId, topic = '') {
+    return `${brokerId}::${topic}`;
+  }
+
+  parseTopicKey(key) {
+    if (!key) return null;
+    const idx = key.indexOf('::');
+    if (idx === -1) return { brokerId: '', topic: key, isBrokerRoot: false };
+    const brokerId = key.slice(0, idx);
+    const topic = key.slice(idx + 2);
+    return { brokerId, topic, isBrokerRoot: topic === '' };
+  }
+
+  getBrokerName(brokerId) {
+    return this.profiles[brokerId]?.name || brokerId || 'Broker';
+  }
+
+  createTreeNode(segment, fullPath, extra = {}) {
     return {
       segment,
       fullPath,
+      brokerId: extra.brokerId || '',
+      isBrokerRoot: Boolean(extra.isBrokerRoot),
       children: new Map(), // segment -> node
       count: 0,
       lastSeen: null,
@@ -112,11 +133,41 @@ export class MqttView {
           source: b.source,
           subscribeTopic: b.defaultTopicFilter || '#'
         };
+        if (!this.brokerStatus.has(b.id)) {
+          this.brokerStatus.set(b.id, 'disconnected');
+        }
       }
       this.profiles = nextProfiles;
       const keys = Object.keys(this.profiles);
-      const savedActive = typeof localStorage !== 'undefined' ? localStorage.getItem('openhab_portal_mqtt_active_profile') : null;
-      this.activeProfile = (savedActive && this.profiles[savedActive]) ? savedActive : (keys[0] || null);
+
+      // Restore persisted broker selection (default: all configured brokers)
+      let restored = [];
+      if (typeof localStorage !== 'undefined') {
+        try {
+          const raw = localStorage.getItem('openhab_portal_mqtt_selected_brokers');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              restored = parsed.filter(id => Boolean(this.profiles[id]));
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (this.selectedBrokers.size === 0) {
+        const initial = restored.length > 0 ? restored : keys;
+        initial.forEach(id => this.selectedBrokers.add(id));
+      } else {
+        // Prune removed brokers
+        for (const id of Array.from(this.selectedBrokers)) {
+          if (!this.profiles[id]) this.selectedBrokers.delete(id);
+        }
+        if (this.selectedBrokers.size === 0 && keys.length > 0) {
+          keys.forEach(id => this.selectedBrokers.add(id));
+        }
+      }
+
       this.renderBrokerTabs();
       if (keys.length === 0) {
         this.updateStatusUI('disconnected', 'No MQTT brokers configured in openHAB');
@@ -135,34 +186,86 @@ export class MqttView {
   }
 
   renderBrokerTabs() {
-    const select = document.getElementById('mqtt-broker-select');
-    if (!select) return;
-
-    select.innerHTML = '';
+    const chipsContainer = document.getElementById('mqtt-broker-chips');
+    const pubBrokerSelect = document.getElementById('mqtt-pub-broker');
     const profileKeys = Object.keys(this.profiles);
 
-    if (profileKeys.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.disabled = true;
-      opt.selected = true;
-      opt.textContent = 'No MQTT brokers configured';
-      select.appendChild(opt);
-      return;
+    if (chipsContainer) {
+      chipsContainer.innerHTML = '';
+      if (profileKeys.length === 0) {
+        chipsContainer.innerHTML = '<span class="portal-stat-badge-muted">No MQTT brokers configured</span>';
+      } else {
+        profileKeys.forEach(key => {
+          const p = this.profiles[key];
+          const isSelected = this.selectedBrokers.has(key);
+          const state = this.brokerStatus.get(key) || 'disconnected';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `mqtt-broker-chip${isSelected ? ' selected' : ''}`;
+          btn.dataset.brokerId = key;
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.title = `${p.name} (${p.url}) — ${state}. Click to ${isSelected ? 'deselect' : 'select'} broker.`;
+          btn.innerHTML = `<span class="mqtt-broker-chip-dot ${state}" aria-hidden="true"></span><span>${this.escapeHtml(p.name)}</span>`;
+          btn.addEventListener('click', () => this.toggleBrokerSelection(key));
+          chipsContainer.appendChild(btn);
+        });
+      }
     }
 
-    if (!this.profiles[this.activeProfile]) {
-      this.activeProfile = profileKeys[0];
+    if (pubBrokerSelect) {
+      const prevVal = pubBrokerSelect.value;
+      pubBrokerSelect.innerHTML = '';
+      if (profileKeys.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.disabled = true;
+        opt.selected = true;
+        opt.textContent = 'No brokers configured';
+        pubBrokerSelect.appendChild(opt);
+      } else {
+        profileKeys.forEach(key => {
+          const p = this.profiles[key];
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = p.name || key;
+          pubBrokerSelect.appendChild(opt);
+        });
+        const parsedSel = this.parseTopicKey(this.selectedTopic);
+        const preferred = (parsedSel && parsedSel.brokerId && this.profiles[parsedSel.brokerId])
+          ? parsedSel.brokerId
+          : (prevVal && this.profiles[prevVal] ? prevVal : profileKeys[0]);
+        pubBrokerSelect.value = preferred;
+      }
+    }
+  }
+
+  toggleBrokerSelection(brokerId) {
+    if (!this.profiles[brokerId]) return;
+    if (this.selectedBrokers.has(brokerId)) {
+      this.selectedBrokers.delete(brokerId);
+      this.brokerStatus.set(brokerId, 'disconnected');
+    } else {
+      this.selectedBrokers.add(brokerId);
     }
 
-    profileKeys.forEach(key => {
-      const p = this.profiles[key];
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = p.name || key;
-      opt.selected = key === this.activeProfile;
-      select.appendChild(opt);
-    });
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('openhab_portal_mqtt_selected_brokers', JSON.stringify(Array.from(this.selectedBrokers)));
+      } catch {
+        // ignore
+      }
+    }
+
+    this.renderBrokerTabs();
+
+    // If currently connected, seamlessly update the multiplexed stream without wiping buffered history
+    if (this.client) {
+      if (this.selectedBrokers.size === 0) {
+        this.disconnect();
+      } else {
+        this.connect();
+      }
+    }
   }
 
   mount() {
@@ -185,13 +288,6 @@ export class MqttView {
   }
 
   bindConnectionEvents() {
-    const brokerSelect = document.getElementById('mqtt-broker-select');
-    if (brokerSelect) {
-      brokerSelect.addEventListener('change', (e) => {
-        if (e.target.value) this.switchProfile(e.target.value);
-      });
-    }
-
     const btnConnect = document.getElementById('btn-mqtt-connect');
     if (btnConnect) {
       btnConnect.addEventListener('click', () => {
@@ -277,6 +373,18 @@ export class MqttView {
     document.querySelectorAll('.mqtt-mobile-tab-btn').forEach(btn => {
       btn.addEventListener('click', (e) => this.setMobileView(e.currentTarget.dataset.mobView));
     });
+
+    const mqttSplit = document.querySelector('#view-mqtt .mqtt-main-split');
+    const mqttResizer = document.getElementById('mqtt-split-resizer');
+    initSplitResizer({
+      splitEl: mqttSplit,
+      resizerEl: mqttResizer,
+      storageKey: 'openhab_mqtt_split_width',
+      defaultWidth: 340,
+      onResizeEnd: () => {
+        if (this.chartInstance) this.chartInstance.resize();
+      }
+    });
   }
 
   bindInspectorEvents() {
@@ -298,8 +406,9 @@ export class MqttView {
     const btnCopyTopic = document.getElementById('btn-copy-topic-name');
     if (btnCopyTopic) {
       btnCopyTopic.addEventListener('click', () => {
-        if (!this.selectedTopic) return;
-        navigator.clipboard.writeText(this.selectedTopic).then(() => flashCopied(btnCopyTopic, 'Copy topic name'));
+        const parsed = this.parseTopicKey(this.selectedTopic);
+        if (!parsed || !parsed.topic) return;
+        navigator.clipboard.writeText(parsed.topic).then(() => flashCopied(btnCopyTopic, 'Copy topic name'));
       });
     }
 
@@ -390,77 +499,103 @@ export class MqttView {
   }
 
   // ==========================================================================
-  // Connection Management
+  // Connection Management (Single Multiplexed SSE Stream across Selected Brokers)
   // ==========================================================================
-  switchProfile(profileKey) {
-    if (!this.profiles[profileKey]) return;
-    if (this.activeProfile === profileKey && this.status === 'connected') return;
-
-    if (this.status === 'connected' || this.status === 'connecting') {
-      const currentName = this.profiles[this.activeProfile]?.name || this.activeProfile;
-      const targetName = this.profiles[profileKey]?.name || profileKey;
-      const confirmSwitch = typeof window !== 'undefined' && typeof window.confirm === 'function'
-        ? window.confirm(`Disconnect from ${currentName} and switch to ${targetName}?`)
-        : true;
-      if (!confirmSwitch) return;
-      this.disconnect();
-    }
-
-    this.activeProfile = profileKey;
-    if (typeof localStorage !== 'undefined') {
-      try {
-        localStorage.setItem('openhab_portal_mqtt_active_profile', profileKey);
-      } catch (e) {}
-    }
-
-    document.querySelectorAll('[data-broker-profile]').forEach(btn => {
-      const isActive = btn.dataset.brokerProfile === profileKey;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
-    });
-
-    const cfg = this.profiles[profileKey];
-    const subInput = document.getElementById('mqtt-sub-input');
-    if (subInput && cfg && cfg.subscribeTopic) {
-      subInput.value = cfg.subscribeTopic;
-    }
-
-    this.updateStatusUI('disconnected');
-    this.clearAllData();
-  }
-
-  connect() {
-    const cfg = this.profiles[this.activeProfile];
-    if (!cfg) {
-      this.refreshBrokers();
+  syncAggregateStatus() {
+    const selectedIds = Array.from(this.selectedBrokers);
+    if (!this.client || selectedIds.length === 0) {
+      this.updateStatusUI('disconnected');
+      this.renderBrokerTabs();
       return;
     }
 
-    this.disconnect();
-    this.updateStatusUI('connecting');
+    let connectedCount = 0;
+    let connectingCount = 0;
+    let errorCount = 0;
+    for (const id of selectedIds) {
+      const st = this.brokerStatus.get(id) || 'connecting';
+      if (st === 'connected') connectedCount++;
+      else if (st === 'connecting') connectingCount++;
+      else if (st === 'error') errorCount++;
+    }
 
-    const topic = cfg.subscribeTopic || '#';
-    this.client = OpenHabApi.connectMqttBroker(cfg.id, topic, {
+    if (connectedCount > 0) {
+      const label = selectedIds.length > 1
+        ? `${connectedCount}/${selectedIds.length} Connected`
+        : 'Connected';
+      this.updateStatusUI('connected', label);
+    } else if (connectingCount > 0) {
+      this.updateStatusUI('connecting', selectedIds.length > 1 ? `Connecting (${selectedIds.length})...` : 'Connecting...');
+    } else if (errorCount > 0) {
+      this.updateStatusUI('error', 'Broker connection error');
+    } else {
+      this.updateStatusUI('disconnected');
+    }
+    this.renderBrokerTabs();
+  }
+
+  connect() {
+    const selectedIds = Array.from(this.selectedBrokers).filter(id => Boolean(this.profiles[id]));
+    if (selectedIds.length === 0) {
+      const allKeys = Object.keys(this.profiles);
+      if (allKeys.length === 0) {
+        this.refreshBrokers();
+        return;
+      }
+      allKeys.forEach(id => this.selectedBrokers.add(id));
+      selectedIds.push(...allKeys);
+    }
+
+    this.disconnect();
+    for (const id of selectedIds) {
+      this.brokerStatus.set(id, 'connecting');
+    }
+    this.renderBrokerTabs();
+    this.updateStatusUI('connecting', selectedIds.length > 1 ? `Connecting (${selectedIds.length})...` : 'Connecting...');
+
+    const subInput = document.getElementById('mqtt-sub-input');
+    const topic = (subInput && subInput.value.trim()) || this.subscribeTopic || '#';
+    this.subscribeTopic = topic;
+
+    this.client = OpenHabApi.connectMqttBrokers(selectedIds, topic, {
       onOpen: () => {
-        this.updateStatusUI('connected');
+        this.syncAggregateStatus();
       },
       onStatus: (statusEvt) => {
-        if (statusEvt && statusEvt.state === 'connected') {
-          this.updateStatusUI('connected');
-        } else if (statusEvt && statusEvt.state === 'error') {
-          this.updateStatusUI('error', 'Broker connection error');
+        if (statusEvt && statusEvt.brokerId) {
+          const mapped = statusEvt.state === 'connected'
+            ? 'connected'
+            : statusEvt.state === 'error'
+              ? 'error'
+              : 'connecting';
+          this.brokerStatus.set(statusEvt.brokerId, mapped);
+          this.syncAggregateStatus();
         }
       },
       onMessage: (msg) => {
         if (this.isPaused) return;
+        const brokerId = msg.brokerId || selectedIds[0] || 'default';
         const payload = msg.payload !== undefined ? String(msg.payload) : '';
-        this.handleIncomingMessage(msg.topic, payload, { qos: 0, retain: false, truncated: msg.truncated, binary: msg.binary });
+        this.handleIncomingMessage(brokerId, msg.topic, payload, {
+          qos: 0,
+          retain: false,
+          truncated: msg.truncated,
+          binary: msg.binary
+        });
       },
-      onTimeout: () => {
+      onTimeout: (timeoutEvt) => {
+        if (timeoutEvt && timeoutEvt.brokerId) {
+          this.brokerStatus.set(timeoutEvt.brokerId, 'disconnected');
+        } else {
+          for (const id of selectedIds) this.brokerStatus.set(id, 'disconnected');
+        }
         this.client = null;
+        this.renderBrokerTabs();
         this.updateStatusUI('disconnected', 'Session timed out — Click Connect to resume');
       },
       onError: (err, status) => {
+        for (const id of selectedIds) this.brokerStatus.set(id, 'error');
+        this.renderBrokerTabs();
         if (status === 401 || status === 403) {
           this.updateStatusUI('error', 'Admin sign-in required');
         } else {
@@ -468,6 +603,10 @@ export class MqttView {
         }
       },
       onClose: () => {
+        for (const id of Object.keys(this.profiles)) {
+          this.brokerStatus.set(id, 'disconnected');
+        }
+        this.renderBrokerTabs();
         if (this.status !== 'disconnected') {
           this.updateStatusUI('disconnected');
         }
@@ -483,18 +622,20 @@ export class MqttView {
     if (this.client) {
       try {
         this.client.close();
-      } catch (e) {
+      } catch {
         // Ignore
       }
       this.client = null;
     }
+    for (const id of Object.keys(this.profiles)) {
+      this.brokerStatus.set(id, 'disconnected');
+    }
+    this.renderBrokerTabs();
     this.updateStatusUI('disconnected');
   }
 
   setSubscription(topic) {
-    if (this.profiles[this.activeProfile]) {
-      this.profiles[this.activeProfile].subscribeTopic = topic;
-    }
+    this.subscribeTopic = topic || '#';
     if (this.client) {
       this.connect();
     }
@@ -546,9 +687,9 @@ export class MqttView {
   }
 
   // ==========================================================================
-  // Incoming Message Ingestion & Trie Tree Construction
+  // Incoming Message Ingestion & Multi-Broker Trie Tree Construction
   // ==========================================================================
-  handleIncomingMessage(topic, payloadBuffer, packet) {
+  handleIncomingMessage(brokerId, topic, payloadBuffer, packet) {
     const rawPayload = payloadBuffer.toString('utf8');
     const bytes = payloadBuffer.byteLength || rawPayload.length;
     this.totalBytes += bytes;
@@ -557,10 +698,16 @@ export class MqttView {
     const now = Date.now();
     this._recentMsgTimestamps.push(now);
 
+    const brokerName = this.getBrokerName(brokerId);
+    const topicKey = this.makeTopicKey(brokerId, topic);
+
     const msg = {
       id: Math.random().toString(36).substring(2, 9),
       timestamp: new Date(),
+      brokerId,
+      brokerName,
       topic,
+      topicKey,
       payload: rawPayload,
       qos: packet.qos || 0,
       retain: Boolean(packet.retain),
@@ -573,19 +720,19 @@ export class MqttView {
       this.messages.shift();
     }
 
-    // 2. Append to per-topic history
-    let history = this.topicHistory.get(topic);
+    // 2. Append to per-topic history (namespaced by brokerId)
+    let history = this.topicHistory.get(topicKey);
     if (!history) {
       history = [];
-      this.topicHistory.set(topic, history);
+      this.topicHistory.set(topicKey, history);
     }
     history.push(msg);
     if (history.length > this.maxTopicHistory) {
       history.shift();
     }
 
-    // 3. Insert / update in Topic Tree Trie
-    this.insertIntoTrie(topic, rawPayload, msg.timestamp);
+    // 3. Insert / update in Topic Tree Trie under broker root node
+    this.insertIntoTrie(brokerId, brokerName, topic, rawPayload, msg.timestamp);
 
     // 4. Update UI with counter indication
     this.updateStatsUI(true);
@@ -594,7 +741,7 @@ export class MqttView {
     // If active view is selected for this topic or global stream, re-render
     if (this.activeFormat === 'stream') {
       this.renderStreamMessage(msg);
-    } else if (this.selectedTopic === topic) {
+    } else if (this.selectedTopic === topicKey) {
       this.renderTopicHeader(true);
       if (this.activeFormat !== 'publish') {
         this.renderFormatView();
@@ -602,20 +749,35 @@ export class MqttView {
     }
   }
 
-  insertIntoTrie(topic, payload, timestamp) {
+  insertIntoTrie(brokerId, brokerName, topic, payload, timestamp) {
+    const brokerRootKey = this.makeTopicKey(brokerId, '');
+    if (!this.treeRoot.children.has(brokerId)) {
+      this.treeRoot.children.set(
+        brokerId,
+        this.createTreeNode(brokerName, brokerRootKey, { brokerId, isBrokerRoot: true })
+      );
+      this.expandedPaths.add(brokerRootKey);
+    }
+
+    const brokerNode = this.treeRoot.children.get(brokerId);
+    brokerNode.segment = brokerName;
+    brokerNode.count++;
+    brokerNode.lastSeen = timestamp;
+
     const segments = topic.split('/');
-    let current = this.treeRoot;
+    let current = brokerNode;
     let pathAcc = '';
 
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
       pathAcc = pathAcc ? `${pathAcc}/${seg}` : seg;
+      const nodeKey = this.makeTopicKey(brokerId, pathAcc);
 
       if (!current.children.has(seg)) {
-        current.children.set(seg, this.createTreeNode(seg, pathAcc));
-        // Auto-expand top 2 levels by default
+        current.children.set(seg, this.createTreeNode(seg, nodeKey, { brokerId }));
+        // Auto-expand top 2 topic levels under each broker by default
         if (i < 2) {
-          this.expandedPaths.add(pathAcc);
+          this.expandedPaths.add(nodeKey);
         }
       }
 
@@ -680,13 +842,15 @@ export class MqttView {
       toggleHtml = `<span class="mqtt-tree-toggle ${isExpanded ? 'expanded' : ''}" data-action="toggle">▶</span>`;
     }
 
-    const icon = hasChildren ? '📁' : '📄';
+    const icon = node.isBrokerRoot ? '🖥️' : (hasChildren ? '📁' : '📄');
+    const parsedNode = this.parseTopicKey(node.fullPath);
+    const titleTooltip = node.isBrokerRoot ? node.segment : (parsedNode ? parsedNode.topic : node.fullPath);
 
     row.innerHTML = `
       <div class="mqtt-tree-main">
         ${toggleHtml}
         <span class="mqtt-tree-icon">${icon}</span>
-        <span class="mqtt-tree-name" title="${this.escapeHtml(node.fullPath)}">${this.escapeHtml(node.segment)}</span>
+        <span class="mqtt-tree-name${node.isBrokerRoot ? ' mqtt-tree-broker-node' : ''}" title="${this.escapeHtml(titleTooltip)}">${this.escapeHtml(node.segment)}</span>
       </div>
       <span class="mqtt-tree-count ${isRecentlyUpdated ? 'pulse' : ''}" title="${node.count} updates">${node.count}</span>
     `;
@@ -754,22 +918,29 @@ export class MqttView {
     this.renderTopicTree();
   }
 
-  selectTopic(topicPath) {
-    this.selectedTopic = topicPath;
+  selectTopic(topicKey) {
+    this.selectedTopic = topicKey;
+    const parsed = this.parseTopicKey(topicKey);
     this.renderTopicTree();
     this.renderTopicHeader();
 
-    // Default to raw if on stream, otherwise stay on active format
-    if (this.activeFormat === 'stream') {
+    // Selecting a broker root shows its live feed; selecting a topic defaults to raw if on stream
+    if (parsed && parsed.isBrokerRoot) {
+      this.switchFormat('stream');
+    } else if (this.activeFormat === 'stream') {
       this.switchFormat('raw');
     } else {
       this.renderFormatView();
     }
 
-    // Auto-fill publish topic field with selected topic
+    // Pre-select target broker & auto-fill publish topic
+    const pubBroker = document.getElementById('mqtt-pub-broker');
+    if (pubBroker && parsed && parsed.brokerId && this.profiles[parsed.brokerId]) {
+      pubBroker.value = parsed.brokerId;
+    }
     const pubTopic = document.getElementById('mqtt-pub-topic');
-    if (pubTopic && (!pubTopic.value || this.activeFormat === 'publish')) {
-      pubTopic.value = topicPath;
+    if (pubTopic && parsed && parsed.topic && (!pubTopic.value || this.activeFormat === 'publish')) {
+      pubTopic.value = parsed.topic;
     }
 
     // On mobile screens, automatically show the inspector
@@ -815,6 +986,7 @@ export class MqttView {
   // Topic Inspector Header
   // ==========================================================================
   renderTopicHeader(indicateUpdate = false) {
+    const brokerBadge = document.getElementById('mqtt-selected-broker-badge');
     const titleEl = document.getElementById('mqtt-selected-topic-title');
     const unselectBtn = document.getElementById('btn-mqtt-unselect-topic');
     const copyBtn = document.getElementById('btn-copy-topic-name');
@@ -824,7 +996,10 @@ export class MqttView {
     const countChip = document.getElementById('chip-topic-count');
     const timeChip = document.getElementById('chip-topic-time');
 
-    if (!this.selectedTopic) {
+    const parsed = this.parseTopicKey(this.selectedTopic);
+
+    if (!parsed) {
+      if (brokerBadge) brokerBadge.style.display = 'none';
       if (titleEl) titleEl.textContent = 'Global Message Stream (All Topics)';
       if (unselectBtn) {
         if (typeof window !== 'undefined' && window.innerWidth <= 768) {
@@ -839,13 +1014,21 @@ export class MqttView {
       return;
     }
 
-    if (titleEl) titleEl.textContent = this.selectedTopic;
+    if (brokerBadge) {
+      brokerBadge.textContent = this.getBrokerName(parsed.brokerId);
+      brokerBadge.style.display = 'inline-flex';
+    }
+    if (titleEl) {
+      titleEl.textContent = parsed.isBrokerRoot ? 'All Topics' : parsed.topic;
+    }
     if (unselectBtn) {
       unselectBtn.style.display = 'inline-flex';
       unselectBtn.textContent = (typeof window !== 'undefined' && window.innerWidth <= 768) ? '← Topics' : '← All Topics';
     }
-    if (copyBtn) copyBtn.style.display = 'inline-block';
-    if (metaChips) metaChips.style.display = 'flex';
+    if (copyBtn) copyBtn.style.display = parsed.isBrokerRoot ? 'none' : 'inline-block';
+    if (metaChips) metaChips.style.display = parsed.isBrokerRoot ? 'none' : 'flex';
+
+    if (parsed.isBrokerRoot) return;
 
     const history = this.topicHistory.get(this.selectedTopic) || [];
     const latest = history[history.length - 1];
@@ -1256,7 +1439,9 @@ export class MqttView {
 
     this.chartInstance = destroyChart(this.chartInstance);
 
-    const datasetLabel = this.selectedGraphProperty ? `${this.selectedTopic} (${this.selectedGraphProperty})` : this.selectedTopic;
+    const parsedGraphTarget = this.parseTopicKey(this.selectedTopic);
+    const displayTopic = parsedGraphTarget ? parsedGraphTarget.topic : this.selectedTopic;
+    const datasetLabel = this.selectedGraphProperty ? `${displayTopic} (${this.selectedGraphProperty})` : displayTopic;
 
     this.chartInstance = createSingleSeriesChart(canvas, {
       label: datasetLabel,
@@ -1269,13 +1454,21 @@ export class MqttView {
   }
 
   // 6. Live Streaming View
+  messageMatchesSelection(msg) {
+    const parsed = this.parseTopicKey(this.selectedTopic);
+    if (!parsed) return true;
+    if (parsed.brokerId && msg.brokerId !== parsed.brokerId) return false;
+    if (parsed.isBrokerRoot) return true;
+    return msg.topic === parsed.topic || msg.topic.startsWith(parsed.topic + '/');
+  }
+
   renderStreamView() {
     const container = document.getElementById('mqtt-messages-list');
     if (!container) return;
 
     container.innerHTML = '';
     const filtered = this.selectedTopic
-      ? this.messages.filter(m => m.topic === this.selectedTopic || m.topic.startsWith(this.selectedTopic + '/'))
+      ? this.messages.filter(m => this.messageMatchesSelection(m))
       : this.messages;
 
     if (filtered.length === 0) {
@@ -1303,7 +1496,7 @@ export class MqttView {
     const container = document.getElementById('mqtt-messages-list');
     if (!container) return;
 
-    if (this.selectedTopic && msg.topic !== this.selectedTopic && !msg.topic.startsWith(this.selectedTopic + '/')) {
+    if (this.selectedTopic && !this.messageMatchesSelection(msg)) {
       return;
     }
 
@@ -1337,9 +1530,16 @@ export class MqttView {
       // Raw string
     }
 
+    const brokerBadge = msg.brokerName
+      ? `<span class="mqtt-broker-pill">${this.escapeHtml(msg.brokerName)}</span>`
+      : '';
+
     card.innerHTML = `
       <div class="mqtt-msg-header">
-        <span class="mqtt-msg-topic" title="Click to inspect this topic">${this.escapeHtml(msg.topic)}</span>
+        <div style="display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
+          ${brokerBadge}
+          <span class="mqtt-msg-topic" title="Click to inspect this topic">${this.escapeHtml(msg.topic)}</span>
+        </div>
         <div class="mqtt-msg-meta">
           <span class="mqtt-msg-badge badge-qos">QoS ${msg.qos}</span>
           ${msg.retain ? '<span class="mqtt-msg-badge badge-retained">Retained</span>' : ''}
@@ -1352,9 +1552,9 @@ export class MqttView {
       </div>
     `;
 
-    // Click topic in message card -> selects topic!
+    // Click topic in message card -> selects broker-namespaced topic!
     card.querySelector('.mqtt-msg-topic').addEventListener('click', () => {
-      this.selectTopic(msg.topic);
+      this.selectTopic(msg.topicKey || this.makeTopicKey(msg.brokerId, msg.topic));
     });
 
     // Copy payload button
@@ -1406,19 +1606,23 @@ export class MqttView {
   }
 
   copyCurrentToPayload() {
+    const pubBroker = document.getElementById('mqtt-pub-broker');
     const inputTopic = document.getElementById('mqtt-pub-topic');
     const inputPayload = document.getElementById('mqtt-pub-payload');
     const selType = document.getElementById('mqtt-pub-type');
     const btnCopyCurrent = document.getElementById('btn-copy-current-to-payload');
     const statusEl = document.getElementById('mqtt-pub-status');
 
-    const targetTopic = (inputTopic?.value.trim()) || this.selectedTopic;
+    const parsedSel = this.parseTopicKey(this.selectedTopic);
+    const brokerId = (pubBroker && pubBroker.value) || (parsedSel && parsedSel.brokerId) || '';
+    const targetTopic = (inputTopic?.value.trim()) || (parsedSel && parsedSel.topic) || '';
     if (!targetTopic) {
       if (statusEl) this.showPublishStatus(statusEl, 'Select or enter a topic first', false);
       return;
     }
 
-    const latest = this.getLatestMessage(targetTopic);
+    const topicKey = brokerId ? this.makeTopicKey(brokerId, targetTopic) : this.selectedTopic;
+    const latest = this.getLatestMessage(topicKey);
     if (!latest) {
       if (statusEl) this.showPublishStatus(statusEl, `No messages received yet for "${targetTopic}"`, false);
       return;
@@ -1468,6 +1672,7 @@ export class MqttView {
   }
 
   handlePublish() {
+    const pubBroker = document.getElementById('mqtt-pub-broker');
     const inputTopic = document.getElementById('mqtt-pub-topic');
     const inputQos = document.getElementById('mqtt-pub-qos');
     const chkRetain = document.getElementById('mqtt-pub-retain');
@@ -1475,8 +1680,14 @@ export class MqttView {
     const statusEl = document.getElementById('mqtt-pub-status');
     const selType = document.getElementById('mqtt-pub-type');
 
-    if (!this.client || this.status !== 'connected') {
-      this.showPublishStatus(statusEl, 'Error: Broker not connected', false);
+    const parsedSel = this.parseTopicKey(this.selectedTopic);
+    const targetBrokerId = (pubBroker && pubBroker.value)
+      || (parsedSel && parsedSel.brokerId)
+      || Array.from(this.selectedBrokers)[0]
+      || Object.keys(this.profiles)[0];
+
+    if (!targetBrokerId) {
+      this.showPublishStatus(statusEl, 'Error: No MQTT broker configured', false);
       return;
     }
 
@@ -1515,9 +1726,9 @@ export class MqttView {
     const qos = parseInt(inputQos.value, 10) || 0;
     const retain = Boolean(chkRetain && chkRetain.checked);
 
-    OpenHabApi.publishMqttMessage(this.activeProfile, { topic, payload, qos, retain })
+    OpenHabApi.publishMqttMessage(targetBrokerId, { topic, payload, qos, retain })
       .then(() => {
-        this.showPublishStatus(statusEl, `Published successfully to ${topic}`, true);
+        this.showPublishStatus(statusEl, `Published to ${this.getBrokerName(targetBrokerId)} → ${topic}`, true);
       })
       .catch((err) => {
         this.showPublishStatus(statusEl, 'Failed to publish: ' + err.message, false);
@@ -1648,33 +1859,18 @@ export class MqttView {
 
   updateStatusUI(status, detail = '') {
     this.status = status;
-    const badge = document.getElementById('mqtt-connection-badge');
-    const text = document.getElementById('mqtt-connection-text');
     const btn = document.getElementById('btn-mqtt-connect');
-
-    if (badge && text) {
-      badge.className = 'connection-badge ' + (status === 'connected' ? 'connected' : status === 'connecting' ? 'connecting' : status === 'error' ? 'disconnected' : 'closed');
-      if (status === 'connected') {
-        text.textContent = 'Connected';
-      } else if (status === 'connecting') {
-        text.textContent = detail || 'Connecting...';
-      } else if (status === 'error') {
-        text.textContent = detail || 'Connection Error';
-      } else {
-        text.textContent = 'Disconnected';
-      }
-    }
 
     if (btn) {
       const isActive = status === 'connected' || status === 'connecting';
       btn.title = status === 'connected'
-        ? 'Disconnect from MQTT broker'
+        ? `Disconnect from MQTT brokers (${detail || 'Connected'})`
         : status === 'connecting'
-          ? 'Connecting to MQTT broker (click to cancel)'
-          : 'Connect to MQTT broker';
+          ? `${detail || 'Connecting to MQTT brokers'} (click to cancel)`
+          : detail || 'Connect to selected MQTT brokers';
       btn.setAttribute('aria-label', btn.title);
-      btn.style.color = isActive ? 'var(--accent-emerald)' : '';
-      btn.style.borderColor = isActive ? 'rgba(16, 185, 129, 0.45)' : '';
+      btn.style.color = isActive ? 'var(--accent-emerald)' : (status === 'error' ? 'var(--accent-rose)' : '');
+      btn.style.borderColor = isActive ? 'rgba(16, 185, 129, 0.45)' : (status === 'error' ? 'rgba(239, 68, 68, 0.45)' : '');
     }
   }
 
@@ -1686,12 +1882,19 @@ export class MqttView {
       alert('No messages to export');
       return;
     }
-    this.downloadJson(this.messages, `mqtt-all-${this.activeProfile}-${this.formatDateForFile(new Date())}.json`);
+    this.downloadJson(this.messages, `mqtt-all-${this.formatDateForFile(new Date())}.json`);
   }
 
   exportTopicHistory() {
-    if (!this.selectedTopic) {
-      this.exportMessages();
+    const parsed = this.parseTopicKey(this.selectedTopic);
+    if (!parsed || parsed.isBrokerRoot) {
+      const subset = parsed ? this.messages.filter(m => m.brokerId === parsed.brokerId) : this.messages;
+      if (subset.length === 0) {
+        alert('No messages to export');
+        return;
+      }
+      const prefix = parsed ? parsed.brokerId.replace(/[\/\\?%*:|"<>]/g, '_') : 'all';
+      this.downloadJson(subset, `mqtt-${prefix}-${this.formatDateForFile(new Date())}.json`);
       return;
     }
     const history = this.topicHistory.get(this.selectedTopic) || [];
@@ -1699,7 +1902,7 @@ export class MqttView {
       alert('No history captured for this topic');
       return;
     }
-    const safeTopic = this.selectedTopic.replace(/[\/\\?%*:|"<>]/g, '_');
+    const safeTopic = `${parsed.brokerId}_${parsed.topic}`.replace(/[\/\\?%*:|"<>]/g, '_');
     this.downloadJson(history, `mqtt-${safeTopic}-${this.formatDateForFile(new Date())}.json`);
   }
 

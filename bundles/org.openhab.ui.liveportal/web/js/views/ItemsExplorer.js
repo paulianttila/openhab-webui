@@ -6,6 +6,7 @@
 import { OpenHabApi } from '../core/api.js';
 import { buildSemanticModel } from '../core/semantic.js';
 import { renderCommandEditor } from '../components/CommandEditor.js';
+import { initSplitResizer } from '../components/SplitResizer.js';
 import { destroyChart, createSingleSeriesChart } from '../core/charts.js';
 import {
   formatItemState,
@@ -89,6 +90,18 @@ export class ItemsExplorer {
 
     const btnUnselect = document.getElementById('btn-items-unselect');
     if (btnUnselect) btnUnselect.addEventListener('click', unselect);
+
+    const itemsSplit = document.querySelector('.items-explorer-split');
+    const itemsResizer = document.getElementById('items-split-resizer');
+    initSplitResizer({
+      splitEl: itemsSplit,
+      resizerEl: itemsResizer,
+      storageKey: 'openhab_items_split_width',
+      defaultWidth: 340,
+      onResizeEnd: () => {
+        if (this.chartInstance) this.chartInstance.resize();
+      }
+    });
 
     // Inspector tab pills
     const tabsBar = document.getElementById('items-inspector-tabs-bar');

@@ -185,11 +185,44 @@
    ========================================================================== */
 .mqtt-main-split {
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 1rem;
+  grid-template-columns: var(--split-sidebar-width, 340px) 12px 1fr;
+  gap: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+.split-resizer {
+  position: relative;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.split-resizer::after {
+  content: '';
+  width: 3px;
+  height: 44px;
+  border-radius: 3px;
+  background: var(--border-subtle);
+  transition: background var(--transition-fast), height var(--transition-fast), width var(--transition-fast);
+}
+
+.split-resizer:hover::after,
+.split-resizer:focus-visible::after,
+.split-resizer.dragging::after {
+  background: var(--accent-cyan);
+  width: 4px;
+  height: 72px;
+}
+
+body.split-resizing {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 
 /* ==========================================================================
@@ -262,7 +295,7 @@
 /* Hierarchical Tree Container */
 .mqtt-tree-container {
   flex: 1;
-  overflow-y: auto;
+  overflow: auto;
   padding: 0.4rem;
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -1018,6 +1051,11 @@
   .mqtt-main-split {
     grid-template-columns: 1fr;
     grid-template-rows: 280px 1fr;
+    gap: 1rem;
+  }
+
+  .split-resizer {
+    display: none;
   }
 }
 
@@ -1145,5 +1183,84 @@
     min-height: 38px;
     padding: 0.35rem 0.65rem;
   }
+}
+
+/* Multi-Broker Chips Strip & Badges */
+.mqtt-broker-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mqtt-broker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  white-space: nowrap;
+}
+
+.mqtt-broker-chip:hover {
+  border-color: var(--border-focus);
+  color: var(--text-main);
+  background: var(--bg-card-hover);
+}
+
+.mqtt-broker-chip.selected {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent-cyan);
+}
+
+.mqtt-broker-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.mqtt-broker-chip-dot.connected {
+  background: var(--accent-emerald);
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+}
+
+.mqtt-broker-chip-dot.connecting {
+  background: var(--accent-amber);
+}
+
+.mqtt-broker-chip-dot.error {
+  background: var(--accent-rose);
+}
+
+.mqtt-broker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--accent-soft-bg);
+  color: var(--accent-cyan);
+  border: 1px solid var(--accent-soft-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mqtt-tree-broker-node {
+  font-weight: 700;
+  color: var(--text-main);
 }
 

@@ -343,6 +343,9 @@
                 </div>
               </aside>
 
+              <div class="split-resizer" id="items-split-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+                title="Drag to resize (double-click to reset)" aria-label="Resize item tree and inspector"></div>
+
               <!-- Right Column: Selected Item / Folder Inspector -->
               <section class="mqtt-inspector-wrapper">
                 <div class="mqtt-inspector-header">
@@ -907,12 +910,8 @@
         <div class="mqtt-monitor-toolbar">
           <div class="mqtt-toolbar-row">
             <div class="mqtt-toolbar-left">
-              <select id="mqtt-broker-select" class="custom-select" style="min-width: 170px;" aria-label="Select MQTT Broker">
-                <option value="" disabled selected>Loading brokers...</option>
-              </select>
-              <div class="connection-badge closed" id="mqtt-connection-badge" role="status" aria-live="polite">
-                <span class="pulse-dot" aria-hidden="true"></span>
-                <span id="mqtt-connection-text">Disconnected</span>
+              <div id="mqtt-broker-chips" class="mqtt-broker-chips" role="group" aria-label="Configured MQTT Brokers">
+                <span class="portal-stat-badge-muted">Loading brokers...</span>
               </div>
               <span class="portal-stat-badge telemetry-badge" id="stat-mqtt-count" title="Total messages received in current session">
                 0 msgs
@@ -1031,6 +1030,9 @@
             </div>
           </aside>
 
+          <div class="split-resizer" id="mqtt-split-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+            title="Drag to resize (double-click to reset)" aria-label="Resize topic tree and inspector"></div>
+
           <!-- Right Column: Selected Topic Inspector & Format Viewer -->
           <section class="mqtt-inspector-wrapper">
             <div class="mqtt-inspector-header">
@@ -1039,6 +1041,7 @@
                   <button class="btn-export btn-xs btn-icon-sm" id="btn-mqtt-unselect-topic" title="Deselect topic and show all messages" aria-label="Back to all topics" style="display: none;">
                     <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
                   </button>
+                  <span id="mqtt-selected-broker-badge" class="mqtt-broker-pill" style="display: none;"></span>
                   <span id="mqtt-selected-topic-title" class="mqtt-topic-title-badge">Select a Topic from the Tree</span>
                   <button class="btn-export btn-xs btn-icon-sm" id="btn-copy-topic-name" title="Copy topic name" aria-label="Copy topic name" style="display: none;">
                     <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
@@ -1188,6 +1191,10 @@
                     </div>
                   </div>
                   <form id="mqtt-publish-form" class="mqtt-publish-form">
+                    <div class="mqtt-form-group">
+                      <label for="mqtt-pub-broker">Target Broker <span style="color: var(--accent-rose); font-weight: bold;">*</span></label>
+                      <select id="mqtt-pub-broker" class="select-control" aria-label="Target MQTT Broker"></select>
+                    </div>
                     <div class="mqtt-form-group">
                       <label for="mqtt-pub-topic">Topic <span style="color: var(--accent-rose); font-weight: bold;">*</span></label>
                       <input type="text" id="mqtt-pub-topic" class="mqtt-form-input" placeholder="e.g. home/livingroom/light/set" required autocomplete="off">

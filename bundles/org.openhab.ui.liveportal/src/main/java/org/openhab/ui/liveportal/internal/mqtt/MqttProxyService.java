@@ -14,6 +14,7 @@ package org.openhab.ui.liveportal.internal.mqtt;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -161,10 +162,29 @@ public class MqttProxyService {
      * @return {@code true} if the broker exists and the subscription was registered, {@code false} if unknown broker.
      */
     public boolean subscribe(String brokerId, @Nullable String topicFilter, Sse sse, SseEventSink sink) {
-        Optional<MqttBrokerConnectionConfig> resolvedOpt = resolveBrokerConfig(brokerId);
-        if (resolvedOpt.isEmpty()) {
+        return subscribeMany(List.of(brokerId), topicFilter, sse, sink);
+    }
+
+    /**
+     * Subscribes a single admin SSE client to one or more brokers over a multiplexed SSE stream.
+     *
+     * @return {@code true} if at least one requested broker exists and was registered, {@code false} otherwise.
+     */
+    public boolean subscribeMany(List<String> brokerIds, @Nullable String topicFilter, Sse sse, SseEventSink sink) {
+        Map<String, MqttBrokerConnectionConfig> resolved = new LinkedHashMap<>();
+        for (String brokerId : brokerIds) {
+            if (brokerId.isBlank() || resolved.containsKey(brokerId)) {
+                continue;
+            }
+            Optional<MqttBrokerConnectionConfig> cfgOpt = resolveBrokerConfig(brokerId);
+            if (cfgOpt.isPresent()) {
+                resolved.put(brokerId, cfgOpt.get());
+            }
+        }
+        if (resolved.isEmpty()) {
             return false;
         }
+
         LivePortalConfiguration portalCfg = livePortalTile.getConfiguration();
         String effectiveFilter = (topicFilter != null && !topicFilter.isBlank()) ? topicFilter.trim()
                 : portalCfg.defaultMqttTopicFilter;
@@ -173,10 +193,15 @@ public class MqttProxyService {
                 : 0L;
         long expiresAt = timeoutMs > 0 ? System.currentTimeMillis() + timeoutMs : 0L;
 
-        MqttBrokerSession session = sessions.computeIfAbsent(brokerId, id -> new MqttBrokerSession(id,
-                resolvedOpt.get(), portalCfg.mqttMaxPayloadBytes, this::createConnection));
-        if (session != null) {
-            session.addClient(new SseClientHandle(sse, sink, effectiveFilter, expiresAt));
+        SseClientHandle handle = new SseClientHandle(sse, sink, effectiveFilter, expiresAt);
+        for (Map.Entry<String, MqttBrokerConnectionConfig> entry : resolved.entrySet()) {
+            String brokerId = entry.getKey();
+            MqttBrokerConnectionConfig cfg = entry.getValue();
+            MqttBrokerSession session = sessions.computeIfAbsent(brokerId,
+                    id -> new MqttBrokerSession(id, cfg, portalCfg.mqttMaxPayloadBytes, this::createConnection));
+            if (session != null) {
+                session.addClient(handle);
+            }
         }
         return true;
     }

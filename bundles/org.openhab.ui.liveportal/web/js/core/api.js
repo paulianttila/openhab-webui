@@ -292,13 +292,23 @@ export const OpenHabApi = {
   },
 
   /**
-   * Open server-proxied MQTT SSE stream for a configured broker
+   * Open server-proxied MQTT SSE stream for a single configured broker
    */
   connectMqttBroker(brokerId, topicFilter, handlers = {}) {
+    return this.connectMqttBrokers([brokerId], topicFilter, handlers);
+  },
+
+  /**
+   * Open a single multiplexed SSE stream across one or more configured MQTT brokers
+   */
+  connectMqttBrokers(brokerIds, topicFilter, handlers = {}) {
+    const ids = Array.isArray(brokerIds) ? brokerIds.filter(Boolean) : [brokerIds].filter(Boolean);
     const params = new URLSearchParams();
+    for (const id of ids) {
+      params.append('broker', id);
+    }
     if (topicFilter) params.set('topic', topicFilter);
-    const query = params.toString() ? `?${params.toString()}` : '';
-    const url = `${this.baseUrl}/rest/ui/liveportal/mqtt/brokers/${encodeURIComponent(brokerId)}/events${query}`;
+    const url = `${this.baseUrl}/rest/ui/liveportal/mqtt/events?${params.toString()}`;
     return connectFetchSSE(url, {
       getHeaders: () => this.getAuthHeaders(),
       onOpen: handlers.onOpen,

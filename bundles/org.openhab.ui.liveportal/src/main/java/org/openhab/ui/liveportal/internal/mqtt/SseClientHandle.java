@@ -12,6 +12,8 @@
  */
 package org.openhab.ui.liveportal.internal.mqtt;
 
+import java.util.Map;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.ui.liveportal.internal.mqtt.MqttProxyService.MqttMessageDTO;
 
@@ -21,7 +23,8 @@ import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 
 /**
- * Represents a single subscribed admin SSE client connected to an {@link MqttBrokerSession}.
+ * Represents a single subscribed admin SSE client connected to one or more {@link MqttBrokerSession}s.
+ * Thread-safe for multiplexed delivery across concurrent broker sessions sharing one {@link SseEventSink}.
  *
  * @author Pauli Anttila - Initial contribution
  */
@@ -32,6 +35,7 @@ final class SseClientHandle {
     private final SseEventSink sink;
     private final String topicFilter;
     private final long expiresAtMs;
+    private long lastHeartbeatMs = 0L;
 
     SseClientHandle(Sse sse, SseEventSink sink, String topicFilter, long expiresAtMs) {
         this.sse = sse;
@@ -52,7 +56,19 @@ final class SseClientHandle {
         return sendEvent("message", dto);
     }
 
-    boolean sendEvent(String name, Object data) {
+    synchronized boolean sendHeartbeatIfDue(long now, int intervalSeconds) {
+        if (sink.isClosed()) {
+            return false;
+        }
+        long minGapMs = Math.max(1000L, intervalSeconds * 1000L - 1000L);
+        if (lastHeartbeatMs > 0L && (now - lastHeartbeatMs) < minGapMs) {
+            return true;
+        }
+        lastHeartbeatMs = now;
+        return sendEvent("alive", Map.of("interval", intervalSeconds));
+    }
+
+    synchronized boolean sendEvent(String name, Object data) {
         if (sink.isClosed()) {
             return false;
         }
@@ -71,7 +87,7 @@ final class SseClientHandle {
         }
     }
 
-    void close() {
+    synchronized void close() {
         try {
             if (!sink.isClosed()) {
                 sink.close();

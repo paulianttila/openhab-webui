@@ -130,4 +130,64 @@ public class MqttProxyServiceTest {
         }
         verify(mockConn, times(1)).stop();
     }
+
+    @Test
+    public void testSubscribeManyMultiplexesMultipleBrokersOnSingleSink() {
+        ThingRegistry thingRegistry = mock(ThingRegistry.class);
+        when(thingRegistry.getAll()).thenReturn(List.of());
+        LivePortalTile tile = new LivePortalTile(null, null);
+
+        MqttBrokerConnection connA = mock(MqttBrokerConnection.class);
+        when(connA.start()).thenReturn(CompletableFuture.completedFuture(true));
+        when(connA.stop()).thenReturn(CompletableFuture.completedFuture(true));
+        when(connA.connectionState()).thenReturn(MqttConnectionState.CONNECTED);
+        when(connA.subscribe(anyString(), any())).thenReturn(CompletableFuture.completedFuture(true));
+
+        MqttBrokerConnection connB = mock(MqttBrokerConnection.class);
+        when(connB.start()).thenReturn(CompletableFuture.completedFuture(true));
+        when(connB.stop()).thenReturn(CompletableFuture.completedFuture(true));
+        when(connB.connectionState()).thenReturn(MqttConnectionState.CONNECTED);
+        when(connB.subscribe(anyString(), any())).thenReturn(CompletableFuture.completedFuture(true));
+
+        MqttProxyService service = new MqttProxyService(thingRegistry, tile) {
+            @Override
+            protected MqttBrokerConnection createConnection(MqttBrokerConnectionConfig cfg) {
+                return "host-a".equals(cfg.host) ? connA : connB;
+            }
+        };
+
+        try {
+            service.addDedicatedBroker(new LivePortalMqttBrokerService(
+                    Map.of(Constants.SERVICE_PID, "broker-a", "name", "Broker A", "host", "host-a")));
+            service.addDedicatedBroker(new LivePortalMqttBrokerService(
+                    Map.of(Constants.SERVICE_PID, "broker-b", "name", "Broker B", "host", "host-b")));
+
+            Sse sse = mock(Sse.class);
+            OutboundSseEvent.Builder builder = mock(OutboundSseEvent.Builder.class);
+            OutboundSseEvent event = mock(OutboundSseEvent.class);
+            when(sse.newEventBuilder()).thenReturn(builder);
+            when(builder.name(anyString())).thenReturn(builder);
+            when(builder.mediaType(any())).thenReturn(builder);
+            when(builder.data(any())).thenReturn(builder);
+            when(builder.build()).thenReturn(event);
+
+            SseEventSink sink = mock(SseEventSink.class);
+            when(sink.isClosed()).thenReturn(false);
+            when(sink.send(any())).thenReturn(CompletableFuture.completedFuture(null));
+
+            assertTrue(service.subscribeMany(List.of("custom:broker-a", "custom:broker-b"), "#", sse, sink));
+            verify(connA, times(1)).start();
+            verify(connB, times(1)).start();
+
+            // Simulate sink closed and run maintenance: both sessions should evict the client
+            when(sink.isClosed()).thenReturn(true);
+            service.runMaintenance();
+            List<BrokerInfoDTO> brokers = service.listBrokers();
+            assertTrue(brokers.stream().allMatch(b -> b.activeClients == 0));
+        } finally {
+            service.deactivate();
+        }
+        verify(connA, times(1)).stop();
+        verify(connB, times(1)).stop();
+    }
 }
