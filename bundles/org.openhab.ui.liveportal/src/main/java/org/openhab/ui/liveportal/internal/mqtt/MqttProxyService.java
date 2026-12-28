@@ -12,21 +12,14 @@
  */
 package org.openhab.ui.liveportal.internal.mqtt;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -37,8 +30,6 @@ import org.openhab.core.common.ThreadPoolManager;
 import org.openhab.core.config.core.ConfigUtil;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnection;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnectionConfig;
-import org.openhab.core.io.transport.mqtt.MqttConnectionState;
-import org.openhab.core.io.transport.mqtt.MqttMessageSubscriber;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingRegistry;
 import org.openhab.core.thing.ThingTypeUID;
@@ -53,8 +44,6 @@ import org.osgi.service.component.annotations.ReferencePolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 
@@ -79,7 +68,7 @@ public class MqttProxyService {
     private final ThingRegistry thingRegistry;
     private final LivePortalTile livePortalTile;
     private final Map<String, LivePortalMqttBrokerService> dedicatedBrokers = new ConcurrentHashMap<>();
-    private final Map<String, BrokerSession> sessions = new ConcurrentHashMap<>();
+    private final Map<String, MqttBrokerSession> sessions = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler = ThreadPoolManager
             .getScheduledPool(ThreadPoolManager.THREAD_POOL_NAME_COMMON);
     private final ScheduledFuture<?> maintenanceJob;
@@ -99,7 +88,7 @@ public class MqttProxyService {
 
     public void removeDedicatedBroker(LivePortalMqttBrokerService broker) {
         dedicatedBrokers.remove(broker.getId());
-        BrokerSession session = sessions.remove(broker.getId());
+        MqttBrokerSession session = sessions.remove(broker.getId());
         if (session != null) {
             session.closeAll();
         }
@@ -108,7 +97,7 @@ public class MqttProxyService {
     @Deactivate
     public void deactivate() {
         maintenanceJob.cancel(true);
-        for (BrokerSession session : sessions.values()) {
+        for (MqttBrokerSession session : sessions.values()) {
             session.closeAll();
         }
         sessions.clear();
@@ -137,7 +126,7 @@ public class MqttProxyService {
                 String displayName = (label != null && !label.isBlank()) ? label : thing.getUID().getId();
                 Integer cfgPort = cfg.port;
                 int port = cfgPort != null ? cfgPort.intValue() : (cfg.secure ? 8883 : 1883);
-                BrokerSession session = sessions.get(id);
+                MqttBrokerSession session = sessions.get(id);
                 result.add(new BrokerInfoDTO(id, displayName, host, port, cfg.secure, "thing",
                         portalCfg.defaultMqttTopicFilter, session != null && session.isConnected(),
                         session != null ? session.getClientCount() : 0));
@@ -153,7 +142,7 @@ public class MqttProxyService {
             String displayName = !cfg.name.isBlank() ? cfg.name : cfg.host;
             Integer cfgPort = cfg.port;
             int port = cfgPort != null ? cfgPort.intValue() : (cfg.secure ? 8883 : 1883);
-            BrokerSession session = sessions.get(id);
+            MqttBrokerSession session = sessions.get(id);
             result.add(new BrokerInfoDTO(id, displayName, cfg.host, port, cfg.secure, "custom",
                     cfg.defaultTopicFilter.isBlank() ? portalCfg.defaultMqttTopicFilter : cfg.defaultTopicFilter,
                     session != null && session.isConnected(), session != null ? session.getClientCount() : 0));
@@ -184,8 +173,8 @@ public class MqttProxyService {
                 : 0L;
         long expiresAt = timeoutMs > 0 ? System.currentTimeMillis() + timeoutMs : 0L;
 
-        BrokerSession session = sessions.computeIfAbsent(brokerId,
-                id -> new BrokerSession(id, resolvedOpt.get(), portalCfg.mqttMaxPayloadBytes));
+        MqttBrokerSession session = sessions.computeIfAbsent(brokerId, id -> new MqttBrokerSession(id,
+                resolvedOpt.get(), portalCfg.mqttMaxPayloadBytes, this::createConnection));
         if (session != null) {
             session.addClient(new SseClientHandle(sse, sink, effectiveFilter, expiresAt));
         }
@@ -203,7 +192,7 @@ public class MqttProxyService {
         byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
         int clampedQos = Math.max(0, Math.min(2, qos));
 
-        BrokerSession existing = sessions.get(brokerId);
+        MqttBrokerSession existing = sessions.get(brokerId);
         if (existing != null && existing.isConnected()) {
             return existing.publish(topic, bytes, clampedQos, retain);
         }
@@ -223,8 +212,8 @@ public class MqttProxyService {
      */
     void runMaintenance() {
         long now = System.currentTimeMillis();
-        for (Map.Entry<String, BrokerSession> entry : sessions.entrySet()) {
-            BrokerSession session = entry.getValue();
+        for (Map.Entry<String, MqttBrokerSession> entry : sessions.entrySet()) {
+            MqttBrokerSession session = entry.getValue();
             session.maintain(now);
             if (session.shouldTeardown(now)) {
                 if (sessions.remove(entry.getKey(), session)) {
@@ -284,250 +273,8 @@ public class MqttProxyService {
         }
     }
 
-    /**
-     * Checks whether a concrete MQTT topic matches an MQTT wildcard subscription filter ({@code +} / {@code #}).
-     */
     static boolean topicMatchesFilter(String topic, String filter) {
-        if ("#".equals(filter) || topic.equals(filter)) {
-            return true;
-        }
-        String[] topicLevels = topic.split("/", -1);
-        String[] filterLevels = filter.split("/", -1);
-        for (int i = 0; i < filterLevels.length; i++) {
-            String f = filterLevels[i];
-            if ("#".equals(f)) {
-                return true;
-            }
-            if (i >= topicLevels.length) {
-                return false;
-            }
-            if (!"+".equals(f) && !f.equals(topicLevels[i])) {
-                return false;
-            }
-        }
-        return topicLevels.length == filterLevels.length;
-    }
-
-    private final class BrokerSession implements MqttMessageSubscriber {
-
-        private final String brokerId;
-        private final MqttBrokerConnectionConfig config;
-        private final int maxPayloadBytes;
-        private final List<SseClientHandle> clients = new CopyOnWriteArrayList<>();
-        private final Map<String, Boolean> subscribedFilters = new ConcurrentHashMap<>();
-        private volatile @Nullable MqttBrokerConnection connection;
-        private volatile long idleSinceMs = 0L;
-
-        BrokerSession(String brokerId, MqttBrokerConnectionConfig config, int maxPayloadBytes) {
-            this.brokerId = brokerId;
-            this.config = config;
-            this.maxPayloadBytes = Math.max(1024, maxPayloadBytes);
-        }
-
-        synchronized void addClient(SseClientHandle client) {
-            idleSinceMs = 0L;
-            clients.add(client);
-            ensureConnectedAndSubscribed(client.topicFilter);
-            client.sendEvent("status", Map.of("brokerId", brokerId, "state", isConnected() ? "connected" : "connecting",
-                    "topicFilter", client.topicFilter));
-        }
-
-        private void ensureConnectedAndSubscribed(String topicFilter) {
-            MqttBrokerConnection conn = this.connection;
-            if (conn == null) {
-                conn = createConnection(config);
-                this.connection = conn;
-                final MqttBrokerConnection activeConn = conn;
-                conn.start().thenAccept(started -> {
-                    if (Boolean.TRUE.equals(started)) {
-                        logger.debug("Live Portal MQTT proxy connected to '{}'", brokerId);
-                        broadcastStatus("connected");
-                        for (String filter : subscribedFilters.keySet()) {
-                            activeConn.subscribe(filter, this);
-                        }
-                    } else {
-                        logger.warn("Live Portal MQTT proxy failed to connect to '{}'", brokerId);
-                        broadcastStatus("error");
-                    }
-                }).exceptionally(ex -> {
-                    logger.warn("Live Portal MQTT proxy error for '{}': {}", brokerId, ex.getMessage());
-                    broadcastStatus("error");
-                    return null;
-                });
-            }
-            if (subscribedFilters.putIfAbsent(topicFilter, Boolean.TRUE) == null) {
-                if (conn.connectionState() == MqttConnectionState.CONNECTED) {
-                    conn.subscribe(topicFilter, this);
-                }
-            }
-        }
-
-        boolean isConnected() {
-            MqttBrokerConnection conn = this.connection;
-            return conn != null && conn.connectionState() == MqttConnectionState.CONNECTED;
-        }
-
-        int getClientCount() {
-            return clients.size();
-        }
-
-        CompletableFuture<Boolean> publish(String topic, byte[] payload, int qos, boolean retain) {
-            MqttBrokerConnection conn = this.connection;
-            if (conn == null) {
-                return CompletableFuture.completedFuture(false);
-            }
-            return conn.publish(topic, payload, qos, retain);
-        }
-
-        @Override
-        public void processMessage(String topic, byte[] payload) {
-            if (clients.isEmpty()) {
-                return;
-            }
-            boolean truncated = payload.length > maxPayloadBytes;
-            byte[] slice = truncated ? Arrays.copyOf(payload, maxPayloadBytes) : payload;
-            String decoded;
-            boolean binary = false;
-            try {
-                decoded = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(slice)).toString();
-            } catch (CharacterCodingException e) {
-                binary = true;
-                decoded = Base64.getEncoder().encodeToString(slice);
-            }
-            MqttMessageDTO dto = new MqttMessageDTO(brokerId, topic, decoded, payload.length, truncated, binary,
-                    System.currentTimeMillis());
-
-            List<SseClientHandle> dead = new ArrayList<>();
-            for (SseClientHandle client : clients) {
-                if (!topicMatchesFilter(topic, client.topicFilter)) {
-                    continue;
-                }
-                if (!client.sendMessage(dto)) {
-                    dead.add(client);
-                }
-            }
-            if (!dead.isEmpty()) {
-                removeClients(dead);
-            }
-        }
-
-        void maintain(long now) {
-            List<SseClientHandle> dead = new ArrayList<>();
-            for (SseClientHandle client : clients) {
-                if (client.isExpired(now)) {
-                    client.sendEvent("timeout", Map.of("reason", "idle_timeout", "brokerId", brokerId));
-                    client.close();
-                    dead.add(client);
-                } else if (!client.sendEvent("alive", Map.of("interval", ALIVE_INTERVAL_SECONDS))) {
-                    dead.add(client);
-                }
-            }
-            if (!dead.isEmpty()) {
-                removeClients(dead);
-            }
-            if (clients.isEmpty() && idleSinceMs == 0L) {
-                idleSinceMs = now;
-            }
-        }
-
-        boolean shouldTeardown(long now) {
-            return clients.isEmpty() && idleSinceMs > 0L && (now - idleSinceMs) >= IDLE_TEARDOWN_GRACE_MS;
-        }
-
-        private synchronized void removeClients(Collection<SseClientHandle> toRemove) {
-            clients.removeAll(toRemove);
-            for (SseClientHandle client : toRemove) {
-                client.close();
-            }
-            if (clients.isEmpty() && idleSinceMs == 0L) {
-                idleSinceMs = System.currentTimeMillis();
-            }
-        }
-
-        private void broadcastStatus(String state) {
-            List<SseClientHandle> dead = new ArrayList<>();
-            for (SseClientHandle client : clients) {
-                if (!client.sendEvent("status", Map.of("brokerId", brokerId, "state", state))) {
-                    dead.add(client);
-                }
-            }
-            if (!dead.isEmpty()) {
-                removeClients(dead);
-            }
-        }
-
-        synchronized void closeAll() {
-            for (SseClientHandle client : clients) {
-                client.close();
-            }
-            clients.clear();
-            MqttBrokerConnection conn = this.connection;
-            this.connection = null;
-            if (conn != null) {
-                for (String filter : subscribedFilters.keySet()) {
-                    try {
-                        conn.unsubscribe(filter, this);
-                    } catch (RuntimeException e) {
-                        logger.debug("Error unsubscribing '{}' on '{}': {}", filter, brokerId, e.getMessage());
-                    }
-                }
-                subscribedFilters.clear();
-                conn.stop();
-                logger.debug("Live Portal MQTT proxy disconnected from '{}'", brokerId);
-            }
-        }
-    }
-
-    private static final class SseClientHandle {
-        private final Sse sse;
-        private final SseEventSink sink;
-        private final String topicFilter;
-        private final long expiresAtMs;
-
-        SseClientHandle(Sse sse, SseEventSink sink, String topicFilter, long expiresAtMs) {
-            this.sse = sse;
-            this.sink = sink;
-            this.topicFilter = topicFilter;
-            this.expiresAtMs = expiresAtMs;
-        }
-
-        boolean isExpired(long now) {
-            return expiresAtMs > 0L && now >= expiresAtMs;
-        }
-
-        boolean sendMessage(MqttMessageDTO dto) {
-            return sendEvent("message", dto);
-        }
-
-        boolean sendEvent(String name, Object data) {
-            if (sink.isClosed()) {
-                return false;
-            }
-            try {
-                OutboundSseEvent event = sse.newEventBuilder().name(name).mediaType(MediaType.APPLICATION_JSON_TYPE)
-                        .data(data).build();
-                sink.send(event).whenComplete((res, ex) -> {
-                    if (ex != null) {
-                        close();
-                    }
-                });
-                return true;
-            } catch (RuntimeException e) {
-                close();
-                return false;
-            }
-        }
-
-        void close() {
-            try {
-                if (!sink.isClosed()) {
-                    sink.close();
-                }
-            } catch (RuntimeException ignored) {
-                // already closed
-            }
-        }
+        return MqttTopicMatcher.matches(topic, filter);
     }
 
     public static class BrokerInfoDTO {

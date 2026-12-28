@@ -6,6 +6,7 @@
 import { OpenHabApi } from '../core/api.js';
 import { buildSemanticModel } from '../core/semantic.js';
 import { renderCommandEditor } from '../components/CommandEditor.js';
+import { destroyChart, createSingleSeriesChart } from '../core/charts.js';
 import {
   formatItemState,
   cleanItemLabel,
@@ -943,38 +944,15 @@ export class ItemsExplorer {
     const canvas = container.querySelector('#items-explorer-chart');
     if (!canvas) return;
 
-    if (this.chartInstance) {
-      this.chartInstance.destroy();
-    }
-
-    const styles = getComputedStyle(document.documentElement);
-    const accent = styles.getPropertyValue('--accent').trim() || '#e64a19';
-    const textMuted = styles.getPropertyValue('--text-muted').trim() || '#71717a';
-    const gridColor = styles.getPropertyValue('--border-color').trim() || 'rgba(0,0,0,0.1)';
-
-    this.chartInstance = new window.Chart(canvas.getContext('2d'), {
-      type: 'line',
-      data: {
-        labels: points.map(p => new Date(p.ts).toLocaleTimeString()),
-        datasets: [{
-          label: `${item.name}${unit ? ' (' + unit + ')' : ''}`,
-          data: nums,
-          borderColor: accent,
-          backgroundColor: 'transparent',
-          tension: 0.2,
-          pointRadius: points.length > 40 ? 1 : 3
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: textMuted, maxTicksLimit: 8 }, grid: { color: gridColor } },
-          y: { ticks: { color: textMuted }, grid: { color: gridColor } }
-        }
-      }
+    this.chartInstance = destroyChart(this.chartInstance);
+    this.chartInstance = createSingleSeriesChart(canvas, {
+      label: `${item.name}${unit ? ' (' + unit + ')' : ''}`,
+      labels: points.map(p => new Date(p.ts).toLocaleTimeString()),
+      values: nums,
+      fill: false,
+      tension: 0.2,
+      animation: false,
+      pointRadius: points.length > 40 ? 1 : 3
     });
   }
 

@@ -5,19 +5,12 @@ import { OpenHabApi } from '../core/api.js';
 import { Auth } from '../core/auth.js';
 import { PersistenceHelper } from '../core/persistence.js';
 import { escapeHtml } from '../core/utils.js';
-
-const COLOR_PALETTE = [
-  '#06b6d4', // cyan
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#ef4444', // rose
-  '#a855f7', // purple
-  '#38bdf8', // sky
-  '#ec4899', // pink
-  '#6366f1', // indigo
-  '#14b8a6', // teal
-  '#f97316'  // orange
-];
+import {
+  CHART_COLOR_PALETTE,
+  destroyChart,
+  createSingleSeriesChart,
+  createLineChart
+} from '../core/charts.js';
 
 export class PersistenceView {
   constructor(store) {
@@ -87,7 +80,37 @@ export class PersistenceView {
   }
 
   bindEvents() {
-    // Searchable Combobox
+    this.bindItemSelectorEvents();
+    this.bindTimeRangeEvents();
+    this.bindDisplayAndExportEvents();
+  }
+
+  resetStatsDisplay() {
+    const statName = document.getElementById('stat-item-name');
+    if (statName) {
+      statName.textContent = '--';
+      statName.title = '';
+    }
+    const statDefaults = {
+      'stat-current': '--',
+      'stat-min': '--',
+      'stat-max': '--',
+      'stat-avg': '--',
+      'stat-points': '0',
+      'label-stat-item': 'Selected Item',
+      'label-stat-current': 'Current State',
+      'label-stat-min': 'Minimum',
+      'label-stat-max': 'Maximum',
+      'label-stat-avg': 'Average',
+      'label-stat-points': 'Data Points'
+    };
+    for (const [id, text] of Object.entries(statDefaults)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+  }
+
+  bindItemSelectorEvents() {
     const input = document.getElementById('chart-item-search');
     const dropdown = document.getElementById('chart-item-dropdown');
     const clearBtn = document.getElementById('btn-clear-item-search');
@@ -112,36 +135,7 @@ export class PersistenceView {
           this.currentData = null;
           this.currentDatasets = [];
           if (fallbackSelect) fallbackSelect.value = '';
-
-          const statName = document.getElementById('stat-item-name');
-          if (statName) {
-            statName.textContent = '--';
-            statName.title = '';
-          }
-          const statCurrent = document.getElementById('stat-current');
-          const statMin = document.getElementById('stat-min');
-          const statMax = document.getElementById('stat-max');
-          const statAvg = document.getElementById('stat-avg');
-          const statPoints = document.getElementById('stat-points');
-          if (statCurrent) statCurrent.textContent = '--';
-          if (statMin) statMin.textContent = '--';
-          if (statMax) statMax.textContent = '--';
-          if (statAvg) statAvg.textContent = '--';
-          if (statPoints) statPoints.textContent = '0';
-
-          const lblItem = document.getElementById('label-stat-item');
-          const lblCurrent = document.getElementById('label-stat-current');
-          const lblMin = document.getElementById('label-stat-min');
-          const lblMax = document.getElementById('label-stat-max');
-          const lblAvg = document.getElementById('label-stat-avg');
-          const lblPoints = document.getElementById('label-stat-points');
-          if (lblItem) lblItem.textContent = 'Selected Item';
-          if (lblCurrent) lblCurrent.textContent = 'Current State';
-          if (lblMin) lblMin.textContent = 'Minimum';
-          if (lblMax) lblMax.textContent = 'Maximum';
-          if (lblAvg) lblAvg.textContent = 'Average';
-          if (lblPoints) lblPoints.textContent = 'Data Points';
-
+          this.resetStatsDisplay();
           this.updateServiceDropdown();
           this.loadAndRenderChart();
           if (this.displayMode === 'table') {
@@ -160,12 +154,9 @@ export class PersistenceView {
     }
 
     if (fallbackSelect) {
-      fallbackSelect.addEventListener('change', (e) => {
-        this.selectItem(e.target.value);
-      });
+      fallbackSelect.addEventListener('change', (e) => this.selectItem(e.target.value));
     }
 
-    // Service select
     const serviceSelect = document.getElementById('persistence-service-select');
     if (serviceSelect) {
       serviceSelect.addEventListener('change', (e) => {
@@ -173,8 +164,9 @@ export class PersistenceView {
         this.loadAndRenderChart();
       });
     }
+  }
 
-    // Time range buttons (Presets & Custom)
+  bindTimeRangeEvents() {
     document.querySelectorAll('.time-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const range = e.currentTarget.dataset.range;
@@ -187,7 +179,6 @@ export class PersistenceView {
       });
     });
 
-    // Time stepper navigation
     const btnPrev = document.getElementById('btn-time-prev');
     const btnNext = document.getElementById('btn-time-next');
     const btnNow = document.getElementById('btn-time-now');
@@ -198,7 +189,6 @@ export class PersistenceView {
     if (btnNow) btnNow.addEventListener('click', () => this.resetTimeToLive());
     if (btnDisplay) btnDisplay.addEventListener('click', () => this.toggleCustomTimePopover());
 
-    // Custom time popover actions
     const btnClosePopover = document.getElementById('btn-close-time-popover');
     const btnCancelCustom = document.getElementById('btn-cancel-custom-time');
     const btnApplyCustom = document.getElementById('btn-apply-custom-time');
@@ -213,14 +203,10 @@ export class PersistenceView {
       });
     }
 
-    // Shortcut preset pills
     document.querySelectorAll('.btn-shortcut').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        this.applyPresetShortcut(e.currentTarget.dataset.shortcut);
-      });
+      btn.addEventListener('click', (e) => this.applyPresetShortcut(e.currentTarget.dataset.shortcut));
     });
 
-    // Dismiss popover when clicking outside
     document.addEventListener('click', (e) => {
       const popover = document.getElementById('custom-time-popover');
       const btnCustom = document.getElementById('btn-custom-range');
@@ -234,24 +220,17 @@ export class PersistenceView {
       }
     });
 
-    // Dismiss popover on Escape key
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.closeCustomTimePopover();
-      }
+      if (e.key === 'Escape') this.closeCustomTimePopover();
     });
+  }
 
-    // Display Format Toggles (Graph vs Table)
+  bindDisplayAndExportEvents() {
     const btnChart = document.getElementById('btn-chart-mode');
     const btnTable = document.getElementById('btn-table-mode');
-    if (btnChart) {
-      btnChart.addEventListener('click', () => this.setDisplayMode('chart'));
-    }
-    if (btnTable) {
-      btnTable.addEventListener('click', () => this.setDisplayMode('table'));
-    }
+    if (btnChart) btnChart.addEventListener('click', () => this.setDisplayMode('chart'));
+    if (btnTable) btnTable.addEventListener('click', () => this.setDisplayMode('table'));
 
-    // Export Dropdown
     const exportDropdownToggle = document.getElementById('btn-export-dropdown-toggle');
     const exportDropdownMenu = document.getElementById('export-dropdown-menu');
 
@@ -271,12 +250,15 @@ export class PersistenceView {
       });
     }
 
-    // Exports (CSV & JSON)
+    const closeExportMenu = () => {
+      if (exportDropdownMenu) exportDropdownMenu.style.display = 'none';
+      if (exportDropdownToggle) exportDropdownToggle.setAttribute('aria-expanded', 'false');
+    };
+
     const exportCsvBtn = document.getElementById('btn-export-csv');
     if (exportCsvBtn) {
       exportCsvBtn.addEventListener('click', () => {
-        if (exportDropdownMenu) exportDropdownMenu.style.display = 'none';
-        if (exportDropdownToggle) exportDropdownToggle.setAttribute('aria-expanded', 'false');
+        closeExportMenu();
         if (!this.selectedItem || !this.currentData) return;
         PersistenceHelper.exportCsv(this.selectedItem, this.currentData.data || []);
       });
@@ -285,8 +267,7 @@ export class PersistenceView {
     const exportJsonBtn = document.getElementById('btn-export-json');
     if (exportJsonBtn) {
       exportJsonBtn.addEventListener('click', () => {
-        if (exportDropdownMenu) exportDropdownMenu.style.display = 'none';
-        if (exportDropdownToggle) exportDropdownToggle.setAttribute('aria-expanded', 'false');
+        closeExportMenu();
         if (!this.selectedItem || !this.currentData) return;
         PersistenceHelper.exportJson(this.selectedItem, this.currentData);
       });
@@ -979,10 +960,7 @@ export class PersistenceView {
       OpenHabApi.loadChartJs().then(() => this.renderSingleSeriesChart(canvas, item, dataPoints));
       return;
     }
-    if (this.chartInstance) {
-      this.chartInstance.destroy();
-      this.chartInstance = null;
-    }
+    this.chartInstance = destroyChart(this.chartInstance);
 
     const ctx = canvas.getContext('2d');
 
@@ -1004,55 +982,14 @@ export class PersistenceView {
       values.push(PersistenceHelper.parseNumericValue(pt.state));
     }
 
-    const gradient = ctx.createLinearGradient(0, 0, 0, 350);
-    gradient.addColorStop(0, 'rgba(6, 182, 212, 0.4)');
-    gradient.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
-
-    this.chartInstance = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: item.label || item.name,
-          data: values,
-          borderColor: '#06b6d4',
-          borderWidth: 2,
-          backgroundColor: gradient,
-          fill: true,
-          tension: 0.25,
-          pointRadius: values.length > 50 ? 0 : 3,
-          pointHoverRadius: 6,
-          pointBackgroundColor: '#06b6d4'
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: '#161e2e',
-            titleColor: '#f3f4f6',
-            bodyColor: '#06b6d4',
-            borderColor: 'rgba(255, 255, 255, 0.1)',
-            borderWidth: 1,
-            padding: 10,
-            displayColors: false,
-            callbacks: {
-              label: (ctx) => `Value: ${ctx.parsed.y}`
-            }
-          }
-        },
-        scales: {
-          x: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280', maxTicksLimit: 8 }
-          },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280' }
-          }
-        }
+    this.chartInstance = createSingleSeriesChart(canvas, {
+      label: item.label || item.name,
+      labels,
+      values,
+      fill: true,
+      tension: 0.25,
+      tooltipCallbacks: {
+        label: (c) => `Value: ${c.parsed.y}`
       }
     });
   }
@@ -1062,10 +999,7 @@ export class PersistenceView {
       OpenHabApi.loadChartJs().then(() => this.renderMultiSeriesChart(canvas, groupItem, membersWithData));
       return;
     }
-    if (this.chartInstance) {
-      this.chartInstance.destroy();
-      this.chartInstance = null;
-    }
+    this.chartInstance = destroyChart(this.chartInstance);
 
     const ctx = canvas.getContext('2d');
 
@@ -1087,7 +1021,7 @@ export class PersistenceView {
     const labels = sortedTimes.map(t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', month: 'numeric', day: 'numeric' }));
 
     const datasets = membersWithData.map((r, index) => {
-      const color = COLOR_PALETTE[index % COLOR_PALETTE.length];
+      const color = CHART_COLOR_PALETTE[index % CHART_COLOR_PALETTE.length];
       const dataMap = new Map();
       r.data.forEach(pt => {
         dataMap.set(pt.time, PersistenceHelper.parseNumericValue(pt.state));
@@ -1109,42 +1043,10 @@ export class PersistenceView {
       };
     });
 
-    this.chartInstance = new Chart(ctx, {
-      type: 'line',
-      data: { labels, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: true,
-            position: 'top',
-            labels: {
-              color: '#9ca3af',
-              font: { family: 'Inter, sans-serif', size: 12 },
-              usePointStyle: true,
-              boxWidth: 8
-            }
-          },
-          tooltip: {
-            backgroundColor: '#161e2e',
-            titleColor: '#f3f4f6',
-            borderColor: 'rgba(255, 255, 255, 0.1)',
-            borderWidth: 1,
-            padding: 10
-          }
-        },
-        scales: {
-          x: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280', maxTicksLimit: 8 }
-          },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280' }
-          }
-        }
-      }
+    this.chartInstance = createLineChart(canvas, {
+      labels,
+      datasets,
+      showLegend: true
     });
   }
 

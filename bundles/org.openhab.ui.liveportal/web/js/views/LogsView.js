@@ -177,26 +177,24 @@ export class LogsView {
     const currentToken = OpenHabApi.getApiToken();
 
     consoleEl.innerHTML = `
-      <div class="log-auth-prompt" style="padding: 2.25rem 1.5rem; text-align: center; max-width: 520px; margin: 2.5rem auto; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);">
-        <div style="font-size: 2.25rem; margin-bottom: 0.75rem;">🔒</div>
-        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
-          Admin Authentication Required
-        </h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">
-          openHAB's log stream (<code style="color: var(--accent-cyan); background: var(--bg-input); padding: 0.15rem 0.35rem; border-radius: 4px;">/ws/logs</code>) and logger manager (<code style="color: var(--accent-cyan); background: var(--bg-input); padding: 0.15rem 0.35rem; border-radius: 4px;">/rest/logging</code>) require administrator privileges.
+      <div class="log-auth-prompt">
+        <div class="log-auth-icon">🔒</div>
+        <h3 class="log-auth-title">Admin Authentication Required</h3>
+        <p class="log-auth-desc">
+          openHAB's log stream (<code class="log-auth-code">/ws/logs</code>) and logger manager (<code class="log-auth-code">/rest/logging</code>) require administrator privileges.
         </p>
-        <div style="margin-bottom: 1rem;">
-          <button class="btn-export" id="btn-log-oauth-signin" style="background: var(--accent); color: var(--accent-on-solid); font-weight: 700; padding: 0.55rem 1.25rem; border-color: transparent;">
+        <div class="log-auth-actions">
+          <button class="btn-export btn-primary-accent" id="btn-log-oauth-signin">
             Sign in with openHAB
           </button>
         </div>
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; align-items: center;">
+        <div class="log-auth-token-row">
           <input type="password" id="input-api-token" class="form-input" placeholder="Or paste openHAB API Token (oh.admin.xyz...)" style="flex: 1;" value="${escapeHtml(currentToken)}" />
-          <button class="btn-export" id="btn-save-api-token" style="background: var(--accent-soft-bg); color: var(--accent-cyan); font-weight: 600; border-color: var(--accent-soft-border);">
+          <button class="btn-export btn-soft-accent" id="btn-save-api-token">
             Connect
           </button>
         </div>
-        <p style="font-size: 0.75rem; color: var(--text-dim); line-height: 1.4;">
+        <p class="log-auth-hint">
           Sign in with your openHAB administrator account, or generate an API Token under <strong>Profile → API Tokens</strong>.
         </p>
       </div>
@@ -237,19 +235,17 @@ export class LogsView {
     const hasToken = Boolean(OpenHabApi.getApiToken());
 
     consoleEl.innerHTML = `
-      <div class="log-auth-prompt" style="padding: 2.5rem 1.5rem; text-align: center; max-width: 580px; margin: 3rem auto; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);">
-        <div style="font-size: 2.25rem; margin-bottom: 0.75rem;">⚠️</div>
-        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-rose); margin-bottom: 0.5rem;">
-          Log Stream Connection Failed
-        </h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1rem;">
-          WebSocket connection to <code style="color: var(--accent-text); background: var(--bg-input); padding: 0.15rem 0.35rem; border-radius: 4px;">/ws/logs</code> on <strong>${escapeHtml(serverUrl)}</strong> failed.
+      <div class="log-auth-prompt log-auth-wide">
+        <div class="log-auth-icon">⚠️</div>
+        <h3 class="log-auth-title log-auth-title-error">Log Stream Connection Failed</h3>
+        <p class="log-auth-desc">
+          WebSocket connection to <code class="log-auth-code">/ws/logs</code> on <strong>${escapeHtml(serverUrl)}</strong> failed.
         </p>
 
-        <div style="text-align: left; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; background: var(--bg-subtle); padding: 1rem; border-radius: 6px; margin-bottom: 1.25rem; border-left: 3px solid var(--accent-amber);">
+        <div class="log-auth-callout">
           <strong style="color: var(--text-main);">Common causes:</strong>
-          <ul style="margin: 0.4rem 0 0 1.2rem; padding: 0;">
-            <li style="margin-bottom: 0.4rem;">
+          <ul>
+            <li>
               <strong>Admin authentication required:</strong> openHAB's log stream requires administrator privileges.
               ${!hasToken ? '<br><span style="color: var(--accent-amber);">⚠️ You are not currently signed in.</span>' : '<br><span style="color: var(--accent-emerald);">✓ Credentials are set, but the connection was rejected or interrupted.</span>'}
             </li>
@@ -259,8 +255,8 @@ export class LogsView {
           </ul>
         </div>
 
-        <div style="display: flex; gap: 0.5rem; justify-content: center; align-items: center;">
-          <button class="btn-export" id="btn-reconnect-logs" style="background: var(--accent); color: var(--accent-on-solid); font-weight: 700; padding: 0.55rem 1rem; border-color: transparent;">
+        <div class="log-auth-actions">
+          <button class="btn-export btn-primary-accent" id="btn-reconnect-logs">
             Reconnect
           </button>
           <button class="btn-export" id="btn-open-settings-logs" style="padding: 0.55rem 1rem;">
@@ -506,7 +502,11 @@ export class LogsView {
   }
 
   bindEvents() {
-    // Level filters
+    this.bindFilterAndToolbarEvents();
+    this.bindLoggerModalEvents();
+  }
+
+  bindFilterAndToolbarEvents() {
     document.querySelectorAll('#log-level-filters .filter-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         document.querySelectorAll('#log-level-filters .filter-btn').forEach(b => b.classList.remove('active'));
@@ -516,7 +516,6 @@ export class LogsView {
       });
     });
 
-    // Search input
     const searchInput = document.getElementById('log-search-input');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
@@ -525,7 +524,6 @@ export class LogsView {
       });
     }
 
-    // Buffer limit selector
     const bufferSelect = document.getElementById('log-buffer-limit');
     if (bufferSelect) {
       bufferSelect.addEventListener('change', (e) => {
@@ -537,8 +535,7 @@ export class LogsView {
           }
           if (this.logs.length > this.maxLogs) {
             const excess = this.logs.length - this.maxLogs;
-            const removed = this.logs.slice(0, excess);
-            for (const item of removed) {
+            for (const item of this.logs.slice(0, excess)) {
               this.totalBytes -= estimateLogBytes(item);
             }
             this.logs = this.logs.slice(excess);
@@ -549,7 +546,6 @@ export class LogsView {
       });
     }
 
-    // Auto-scroll tail toggle button
     const btnFollowTail = document.getElementById('btn-toggle-follow-tail');
     if (btnFollowTail) {
       const updateFollowBtn = () => {
@@ -557,37 +553,25 @@ export class LogsView {
         btnFollowTail.title = this.followTail
           ? 'Auto-scroll: ON (click to disable)'
           : 'Auto-scroll: OFF (click to enable)';
-        btnFollowTail.style.color = this.followTail ? 'var(--accent-text)' : '';
-        btnFollowTail.style.borderColor = this.followTail ? 'var(--accent-soft-border)' : '';
-        btnFollowTail.style.background = this.followTail ? 'var(--accent-soft-bg)' : '';
+        btnFollowTail.classList.toggle('btn-icon-active', this.followTail);
       };
       updateFollowBtn();
       btnFollowTail.addEventListener('click', () => {
         this.followTail = !this.followTail;
         updateFollowBtn();
-        if (this.followTail) {
-          this.scrollToBottom();
-        }
+        if (this.followTail) this.scrollToBottom();
       });
     }
 
-    // Pause/Resume
     const pauseBtn = document.getElementById('btn-toggle-log-pause');
-    if (pauseBtn) {
-      pauseBtn.addEventListener('click', () => this.togglePause());
-    }
+    if (pauseBtn) pauseBtn.addEventListener('click', () => this.togglePause());
 
     const fabPause = document.getElementById('btn-fab-log-pause');
-    if (fabPause) {
-      fabPause.addEventListener('click', () => this.togglePause());
-    }
+    if (fabPause) fabPause.addEventListener('click', () => this.togglePause());
 
     const fabBottom = document.getElementById('btn-fab-log-bottom');
-    if (fabBottom) {
-      fabBottom.addEventListener('click', () => this.scrollToBottom());
-    }
+    if (fabBottom) fabBottom.addEventListener('click', () => this.scrollToBottom());
 
-    // Clear
     const clearBtn = document.getElementById('btn-clear-logs');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
@@ -599,7 +583,6 @@ export class LogsView {
       });
     }
 
-    // Export .log file
     const exportBtn = document.getElementById('btn-export-logs');
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
@@ -610,37 +593,21 @@ export class LogsView {
     }
 
     const headerWsBadge = document.getElementById('header-ws-badge');
-    if (headerWsBadge) {
-      headerWsBadge.addEventListener('click', () => {
-        this.toggleLogConnection();
-      });
-    }
+    if (headerWsBadge) headerWsBadge.addEventListener('click', () => this.toggleLogConnection());
 
     const wsToggleBtn = document.getElementById('btn-toggle-ws-connect');
-    if (wsToggleBtn) {
-      wsToggleBtn.addEventListener('click', () => {
-        this.toggleLogConnection();
-      });
-    }
+    if (wsToggleBtn) wsToggleBtn.addEventListener('click', () => this.toggleLogConnection());
+  }
 
-    // Toggle Logger Levels modal
+  bindLoggerModalEvents() {
     const toggleLoggersBtn = document.getElementById('btn-toggle-loggers');
-    if (toggleLoggersBtn) {
-      toggleLoggersBtn.addEventListener('click', () => {
-        this.openLoggerModal();
-      });
-    }
+    if (toggleLoggersBtn) toggleLoggersBtn.addEventListener('click', () => this.openLoggerModal());
 
-    // Modal close controls
     const btnCloseModal = document.getElementById('btn-modal-close-loggers');
-    if (btnCloseModal) {
-      btnCloseModal.addEventListener('click', () => this.closeLoggerModal());
-    }
+    if (btnCloseModal) btnCloseModal.addEventListener('click', () => this.closeLoggerModal());
 
     const btnCloseModalFooter = document.getElementById('btn-modal-close-loggers-footer');
-    if (btnCloseModalFooter) {
-      btnCloseModalFooter.addEventListener('click', () => this.closeLoggerModal());
-    }
+    if (btnCloseModalFooter) btnCloseModalFooter.addEventListener('click', () => this.closeLoggerModal());
 
     const loggerModal = document.getElementById('logger-levels-panel');
     if (loggerModal) {
@@ -650,12 +617,9 @@ export class LogsView {
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isLoggerPanelOpen) {
-        this.closeLoggerModal();
-      }
+      if (e.key === 'Escape' && this.isLoggerPanelOpen) this.closeLoggerModal();
     });
 
-    // Logger search filter
     const loggerFilterInput = document.getElementById('logger-filter-input');
     if (loggerFilterInput) {
       loggerFilterInput.addEventListener('input', (e) => {
@@ -664,15 +628,9 @@ export class LogsView {
       });
     }
 
-    // Refresh loggers
     const refreshLoggersBtn = document.getElementById('btn-refresh-loggers');
-    if (refreshLoggersBtn) {
-      refreshLoggersBtn.addEventListener('click', () => {
-        this.loadLoggers();
-      });
-    }
+    if (refreshLoggersBtn) refreshLoggersBtn.addEventListener('click', () => this.loadLoggers());
 
-    // Add logger
     const addLoggerBtn = document.getElementById('btn-add-logger');
     if (addLoggerBtn) {
       addLoggerBtn.addEventListener('click', async () => {

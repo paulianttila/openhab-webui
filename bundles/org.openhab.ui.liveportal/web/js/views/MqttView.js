@@ -18,6 +18,7 @@ import { OpenHabApi } from '../core/api.js';
 import { escapeHtml } from '../core/utils.js';
 import { Icons } from '../core/icons.js';
 import { tryParseJson, computeJsonDiff, highlightJson } from '../core/diff.js';
+import { destroyChart, createSingleSeriesChart } from '../core/charts.js';
 
 export class MqttView {
   constructor() {
@@ -176,7 +177,14 @@ export class MqttView {
   }
 
   bindEvents() {
-    // 1. Broker Profile Switcher
+    this.bindConnectionEvents();
+    this.bindToolbarEvents();
+    this.bindTreeEvents();
+    this.bindInspectorEvents();
+    this.bindPublisherEvents();
+  }
+
+  bindConnectionEvents() {
     const brokerSelect = document.getElementById('mqtt-broker-select');
     if (brokerSelect) {
       brokerSelect.addEventListener('change', (e) => {
@@ -184,7 +192,6 @@ export class MqttView {
       });
     }
 
-    // 2. Connect / Disconnect button
     const btnConnect = document.getElementById('btn-mqtt-connect');
     if (btnConnect) {
       btnConnect.addEventListener('click', () => {
@@ -196,20 +203,17 @@ export class MqttView {
       });
     }
 
-    // 3. Broker Refresh (brokers are configured on the openHAB server)
     const btnConfig = document.getElementById('btn-mqtt-config');
     if (btnConfig) {
       btnConfig.title = 'Refresh MQTT brokers configured in openHAB';
       btnConfig.addEventListener('click', () => this.refreshBrokers());
     }
 
-    // 4. Subscription Bar
     const btnSub = document.getElementById('btn-mqtt-sub');
     const inputSub = document.getElementById('mqtt-sub-input');
     if (btnSub && inputSub) {
       btnSub.addEventListener('click', () => {
-        const topic = inputSub.value.trim() || '#';
-        this.setSubscription(topic);
+        this.setSubscription(inputSub.value.trim() || '#');
       });
       inputSub.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -218,8 +222,9 @@ export class MqttView {
         }
       });
     }
+  }
 
-    // 5. Global Toolbar: Clear, Pause, Export
+  bindToolbarEvents() {
     const btnClear = document.getElementById('btn-mqtt-clear');
     if (btnClear) {
       btnClear.addEventListener('click', () => this.clearAllData());
@@ -243,15 +248,13 @@ export class MqttView {
       btnExport.addEventListener('click', () => this.exportMessages());
     }
 
-    // Buffer limit selector
     const bufferSelect = document.getElementById('mqtt-buffer-limit');
     if (bufferSelect) {
-      bufferSelect.addEventListener('change', (e) => {
-        this.setBufferLimit(e.target.value);
-      });
+      bufferSelect.addEventListener('change', (e) => this.setBufferLimit(e.target.value));
     }
+  }
 
-    // 6. Tree Controls: Search, Expand All, Collapse All, All Topics
+  bindTreeEvents() {
     const treeSearch = document.getElementById('mqtt-tree-search');
     if (treeSearch) {
       treeSearch.addEventListener('input', (e) => {
@@ -261,37 +264,26 @@ export class MqttView {
     }
 
     const btnExpandTree = document.getElementById('btn-mqtt-expand-tree');
-    if (btnExpandTree) {
-      btnExpandTree.addEventListener('click', () => this.expandAllTree());
-    }
+    if (btnExpandTree) btnExpandTree.addEventListener('click', () => this.expandAllTree());
 
     const btnCollapseTree = document.getElementById('btn-mqtt-collapse-tree');
-    if (btnCollapseTree) {
-      btnCollapseTree.addEventListener('click', () => this.collapseAllTree());
-    }
+    if (btnCollapseTree) btnCollapseTree.addEventListener('click', () => this.collapseAllTree());
 
     const btnResetTree = document.getElementById('btn-mqtt-reset-tree');
     const btnUnselectTopic = document.getElementById('btn-mqtt-unselect-topic');
     if (btnResetTree) btnResetTree.addEventListener('click', () => this.unselectTopic());
     if (btnUnselectTopic) btnUnselectTopic.addEventListener('click', () => this.unselectTopic());
 
-    // 6.5 Mobile Segmented View Switcher (Tree vs Inspector vs Publish)
     document.querySelectorAll('.mqtt-mobile-tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const view = e.currentTarget.dataset.mobView;
-        this.setMobileView(view);
-      });
+      btn.addEventListener('click', (e) => this.setMobileView(e.currentTarget.dataset.mobView));
     });
+  }
 
-    // 7. Format Pills: Raw, JSON, Diff, Table, Graph, Live Feed
+  bindInspectorEvents() {
     document.querySelectorAll('.mqtt-format-pill').forEach(pill => {
-      pill.addEventListener('click', (e) => {
-        const fmt = e.currentTarget.dataset.format;
-        this.switchFormat(fmt);
-      });
+      pill.addEventListener('click', (e) => this.switchFormat(e.currentTarget.dataset.format));
     });
 
-    // 8. Inspector Top Action: Copy Topic Name, Copy Payload, Export Topic History
     const flashCopied = (btn, originalTitle) => {
       btn.innerHTML = Icons.check();
       btn.title = 'Copied!';
@@ -307,9 +299,7 @@ export class MqttView {
     if (btnCopyTopic) {
       btnCopyTopic.addEventListener('click', () => {
         if (!this.selectedTopic) return;
-        navigator.clipboard.writeText(this.selectedTopic).then(() => {
-          flashCopied(btnCopyTopic, 'Copy topic name');
-        });
+        navigator.clipboard.writeText(this.selectedTopic).then(() => flashCopied(btnCopyTopic, 'Copy topic name'));
       });
     }
 
@@ -318,9 +308,7 @@ export class MqttView {
       btnCopyPayload.addEventListener('click', () => {
         const latest = this.getLatestMessage(this.selectedTopic);
         if (!latest) return;
-        navigator.clipboard.writeText(latest.payload).then(() => {
-          flashCopied(btnCopyPayload, 'Copy current payload');
-        });
+        navigator.clipboard.writeText(latest.payload).then(() => flashCopied(btnCopyPayload, 'Copy current payload'));
       });
     }
 
@@ -329,7 +317,6 @@ export class MqttView {
       btnExportTopic.addEventListener('click', () => this.exportTopicHistory());
     }
 
-    // Auto-scroll icon toggle button
     const btnAutoScroll = document.getElementById('mqtt-autoscroll-btn');
     if (btnAutoScroll) {
       const updateAutoScrollBtn = () => {
@@ -337,9 +324,7 @@ export class MqttView {
         btnAutoScroll.title = this.autoScroll
           ? 'Auto-scroll: ON (click to disable)'
           : 'Auto-scroll: OFF (click to enable)';
-        btnAutoScroll.style.color = this.autoScroll ? 'var(--accent-text)' : '';
-        btnAutoScroll.style.borderColor = this.autoScroll ? 'var(--accent-soft-border)' : '';
-        btnAutoScroll.style.background = this.autoScroll ? 'var(--accent-soft-bg)' : '';
+        btnAutoScroll.classList.toggle('btn-icon-active', this.autoScroll);
       };
       updateAutoScrollBtn();
       btnAutoScroll.addEventListener('click', () => {
@@ -352,7 +337,6 @@ export class MqttView {
       });
     }
 
-    // Table Search
     const tableSearch = document.getElementById('mqtt-table-search');
     if (tableSearch) {
       tableSearch.addEventListener('input', (e) => {
@@ -361,7 +345,6 @@ export class MqttView {
       });
     }
 
-    // Graph Property Picker
     const propSelect = document.getElementById('mqtt-graph-prop');
     if (propSelect) {
       propSelect.addEventListener('change', (e) => {
@@ -369,20 +352,17 @@ export class MqttView {
         this.renderHistoryGraph();
       });
     }
+  }
 
-    // 9. Publisher Form, Payload Type & Copy Current Value
+  bindPublisherEvents() {
     const selPayloadType = document.getElementById('mqtt-pub-type');
     if (selPayloadType) {
-      selPayloadType.addEventListener('change', (e) => {
-        this.handlePayloadTypeChange(e.target.value, true);
-      });
+      selPayloadType.addEventListener('change', (e) => this.handlePayloadTypeChange(e.target.value, true));
     }
 
     const btnCopyCurrent = document.getElementById('btn-copy-current-to-payload');
     if (btnCopyCurrent) {
-      btnCopyCurrent.addEventListener('click', () => {
-        this.copyCurrentToPayload();
-      });
+      btnCopyCurrent.addEventListener('click', () => this.copyCurrentToPayload());
     }
 
     const btnFormatJson = document.getElementById('btn-format-json-payload');
@@ -392,8 +372,7 @@ export class MqttView {
         try {
           const val = inputPayload.value.trim();
           if (val) {
-            const parsed = JSON.parse(val);
-            inputPayload.value = JSON.stringify(parsed, null, 2);
+            inputPayload.value = JSON.stringify(JSON.parse(val), null, 2);
           }
         } catch (err) {
           alert('Payload is not valid JSON: ' + err.message);
@@ -1275,60 +1254,17 @@ export class MqttView {
       return;
     }
 
-    if (this.chartInstance) {
-      this.chartInstance.destroy();
-      this.chartInstance = null;
-    }
-
-    const ctx = canvas.getContext('2d');
-    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-    gradient.addColorStop(0, 'rgba(6, 182, 212, 0.45)');
-    gradient.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+    this.chartInstance = destroyChart(this.chartInstance);
 
     const datasetLabel = this.selectedGraphProperty ? `${this.selectedTopic} (${this.selectedGraphProperty})` : this.selectedTopic;
 
-    this.chartInstance = new window.Chart(ctx, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: datasetLabel,
-          data: values,
-          borderColor: '#06b6d4',
-          borderWidth: 2,
-          backgroundColor: gradient,
-          fill: true,
-          tension: 0.2,
-          pointRadius: values.length > 40 ? 0 : 3,
-          pointHoverRadius: 6,
-          pointBackgroundColor: '#06b6d4'
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: '#161e2e',
-            titleColor: '#f3f4f6',
-            bodyColor: '#06b6d4',
-            borderColor: 'rgba(255, 255, 255, 0.1)',
-            borderWidth: 1,
-            padding: 8
-          }
-        },
-        scales: {
-          x: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280', maxTicksLimit: 8 }
-          },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#6b7280' }
-          }
-        }
-      }
+    this.chartInstance = createSingleSeriesChart(canvas, {
+      label: datasetLabel,
+      labels,
+      values,
+      fill: true,
+      tension: 0.2,
+      pointRadius: values.length > 40 ? 0 : 3
     });
   }
 

@@ -539,6 +539,64 @@ export const OpenHabApi = {
   },
 
   /**
+   * Build WebSocket URL and subprotocol list for /ws/logs
+   */
+  _buildLogsWebSocketConfig(token) {
+    const serverUrl = this.getServerUrl();
+    let wsProtocol = (typeof window !== 'undefined' && window.location && window.location.protocol === 'https:') ? 'wss:' : 'ws:';
+    let wsHost = (typeof window !== 'undefined' && window.location && window.location.host) ? window.location.host : 'localhost:8080';
+    let wsBasePath = '/ws/logs';
+
+    if (serverUrl) {
+      if (serverUrl.startsWith('/')) {
+        wsBasePath = `${serverUrl.replace(/\/+$/, '')}/ws/logs`;
+      } else {
+        try {
+          const parsed = new URL(serverUrl);
+          wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+          wsHost = parsed.host;
+        } catch (e) {
+          console.warn('Invalid serverUrl for WebSocket:', serverUrl);
+        }
+      }
+    }
+
+    let wsUrl = `${wsProtocol}//${wsHost}${wsBasePath}`;
+    let protocols = [];
+    if (token) {
+      const encodedToken = token.includes(':') ? btoa(token) : token;
+      wsUrl += `?accessToken=${encodeURIComponent(encodedToken)}`;
+      const b64Subprotocol = btoa(token).replace(/=/g, '');
+      protocols = ['org.openhab.ws.protocol.default', `org.openhab.ws.accessToken.base64.${b64Subprotocol}`];
+    }
+    return { wsUrl, protocols };
+  },
+
+  /**
+   * Parse and dispatch a WebSocket log frame to the caller's callback
+   */
+  _dispatchLogFrame(rawData, onLog) {
+    if (!onLog) return;
+    try {
+      const data = JSON.parse(rawData);
+      if (Array.isArray(data)) {
+        for (const entry of data) onLog(entry);
+      } else if (typeof data === 'object' && data !== null) {
+        onLog(data);
+      }
+    } catch {
+      if (rawData) {
+        onLog({
+          timestamp: Date.now(),
+          level: 'INFO',
+          logger: 'openhab',
+          message: String(rawData)
+        });
+      }
+    }
+  },
+
+  /**
    * Connect to openHAB WebSocket log streaming service (/ws/logs)
    */
   connectLogs(options = {}, onLog, onStatusChange) {
@@ -562,11 +620,16 @@ export const OpenHabApi = {
         if (ws && ws.readyState === WebSocket.OPEN) {
           try {
             ws.send('{}');
-          } catch (e) {
+          } catch {
             stopKeepalive();
           }
         }
       }, 9000);
+    };
+
+    const scheduleReconnect = () => {
+      clearTimeout(reconnectTimeout);
+      reconnectTimeout = setTimeout(connect, 5000);
     };
 
     const connect = () => {
@@ -575,39 +638,12 @@ export const OpenHabApi = {
         if (ws) ws.close();
         if (onStatusChange) onStatusChange('connecting');
 
-        const serverUrl = this.getServerUrl();
-        let wsProtocol = (typeof window !== 'undefined' && window.location && window.location.protocol === 'https:') ? 'wss:' : 'ws:';
-        let wsHost = (typeof window !== 'undefined' && window.location && window.location.host) ? window.location.host : 'localhost:8080';
-        let wsBasePath = '/ws/logs';
-
-        if (serverUrl) {
-          if (serverUrl.startsWith('/')) {
-            wsBasePath = `${serverUrl.replace(/\/+$/, '')}/ws/logs`;
-          } else {
-            try {
-              const parsed = new URL(serverUrl);
-              wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
-              wsHost = parsed.host;
-            } catch (e) {
-              console.warn('Invalid serverUrl for WebSocket:', serverUrl);
-            }
-          }
-        }
-
         const token = options.token || this.getApiToken();
-        let wsUrl = `${wsProtocol}//${wsHost}${wsBasePath}`;
-        let protocols = [];
-
-        if (token) {
-          const encodedToken = token.includes(':') ? btoa(token) : token;
-          wsUrl += `?accessToken=${encodeURIComponent(encodedToken)}`;
-          const b64Subprotocol = btoa(token).replace(/=/g, '');
-          protocols = ['org.openhab.ws.protocol.default', `org.openhab.ws.accessToken.base64.${b64Subprotocol}`];
-        }
+        const { wsUrl, protocols } = this._buildLogsWebSocketConfig(token);
 
         try {
           ws = protocols.length > 0 ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
-        } catch (e) {
+        } catch {
           ws = new WebSocket(wsUrl);
         }
 
@@ -624,34 +660,12 @@ export const OpenHabApi = {
 
         ws.onmessage = (event) => {
           hasReceivedMessage = true;
-          try {
-            const data = JSON.parse(event.data);
-            if (Array.isArray(data)) {
-              for (const entry of data) {
-                if (onLog) onLog(entry);
-              }
-            } else if (typeof data === 'object' && data !== null) {
-              if (onLog) onLog(data);
-            }
-          } catch (e) {
-            if (event.data && onLog) {
-              onLog({
-                timestamp: Date.now(),
-                level: 'INFO',
-                logger: 'openhab',
-                message: String(event.data)
-              });
-            }
-          }
+          this._dispatchLogFrame(event.data, onLog);
         };
 
         ws.onerror = () => {
-          if (isExplicitClose) return;
-          if (!token && !this.isProxyMode() && onStatusChange) {
-            onStatusChange('auth_required');
-          } else if (onStatusChange) {
-            onStatusChange('error');
-          }
+          if (isExplicitClose || !onStatusChange) return;
+          onStatusChange(!token && !this.isProxyMode() ? 'auth_required' : 'error');
         };
 
         ws.onclose = (event) => {
@@ -660,24 +674,19 @@ export const OpenHabApi = {
             if (onStatusChange) onStatusChange('closed');
             return;
           }
+          const authFailed = event.code === 1008 || event.code === 4401 || event.code === 4403
+            || (!token && !this.isProxyMode() && !hasReceivedMessage);
           if (onStatusChange) {
-            if (event.code === 1008 || event.code === 4401 || event.code === 4403 || (!token && !this.isProxyMode() && !hasReceivedMessage)) {
-              onStatusChange('auth_required');
-            } else {
-              onStatusChange('disconnected');
-            }
+            onStatusChange(authFailed ? 'auth_required' : 'disconnected');
           }
-          // Only auto-reconnect if authenticated, in proxy mode, or previously received messages
           if (token || this.isProxyMode() || hasReceivedMessage) {
-            clearTimeout(reconnectTimeout);
-            reconnectTimeout = setTimeout(connect, 5000);
+            scheduleReconnect();
           }
         };
-      } catch (err) {
+      } catch {
         if (onStatusChange) onStatusChange('disconnected');
         if (!isExplicitClose && (this.getApiToken() || this.isProxyMode())) {
-          clearTimeout(reconnectTimeout);
-          reconnectTimeout = setTimeout(connect, 5000);
+          scheduleReconnect();
         }
       }
     };

@@ -638,3 +638,43 @@
   }
 }
 
+/* Semantic View Utility Classes */
+.semantic-empty-state {
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.semantic-empty-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.semantic-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.semantic-cell-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.semantic-cell-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.semantic-item-name {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.semantic-item-sub {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+

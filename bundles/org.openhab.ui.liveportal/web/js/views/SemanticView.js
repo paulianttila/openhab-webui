@@ -18,7 +18,7 @@ import {
   escapeHtml
 } from '../core/utils.js';
 
-const CHART_ICON_SVG = '<svg style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>';
+const CHART_ICON_SVG = '<svg class="icon-svg-sm" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>';
 
 export class SemanticView {
   constructor(store, onOpenChart, onOpenCommand) {
@@ -174,7 +174,7 @@ export class SemanticView {
 
     if (!this.store.items || this.store.items.size === 0) {
       viewport.innerHTML = `
-        <div style="padding: 3rem; text-align: center; color: var(--text-dim);">
+        <div class="semantic-empty-state">
           <div class="spinner" style="margin: 0 auto 1rem;"></div>
           <p>Loading openHAB items registry and semantic ontology...</p>
         </div>`;
@@ -213,8 +213,8 @@ export class SemanticView {
   renderLocationView(viewport) {
     if (!this.model.rootLocations || this.model.rootLocations.length === 0) {
       viewport.innerHTML = `
-        <div style="padding: 3rem; text-align: center; color: var(--text-dim);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📍</div>
+        <div class="semantic-empty-state">
+          <div class="semantic-empty-icon">📍</div>
           <h3>No Semantic Locations Discovered</h3>
           <p style="max-width: 450px; margin: 0.5rem auto;">
             No items in your openHAB registry are tagged with an official openHAB Location class (e.g. <code>Indoor</code>, <code>Kitchen</code>, <code>FirstFloor</code>).
@@ -428,8 +428,8 @@ export class SemanticView {
 
     if (allEquipment.length === 0) {
       viewport.innerHTML = `
-        <div style="padding: 3rem; text-align: center; color: var(--text-dim);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📦</div>
+        <div class="semantic-empty-state">
+          <div class="semantic-empty-icon">📦</div>
           <h3>No Equipment Discovered</h3>
           <p>No items in your openHAB registry are tagged with an openHAB Equipment class.</p>
         </div>`;
@@ -458,7 +458,7 @@ export class SemanticView {
     const sortedClasses = Array.from(byClass.keys()).sort();
 
     viewport.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <div class="semantic-stack">
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.2rem;">
           <span class="section-label">Discovered Equipment Classes (${sortedClasses.length} categories · ${filtered.length} equipment)</span>
         </div>
@@ -492,8 +492,8 @@ export class SemanticView {
 
     if (availableProps.length === 0) {
       viewport.innerHTML = `
-        <div style="padding: 3rem; text-align: center; color: var(--text-dim);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📊</div>
+        <div class="semantic-empty-state">
+          <div class="semantic-empty-icon">📊</div>
           <h3>No Semantic Properties Discovered</h3>
           <p>No items in your openHAB registry are tagged with a standard Semantic Property (e.g. Temperature, Power, Light).</p>
         </div>`;
@@ -529,7 +529,7 @@ export class SemanticView {
         return `
           <tr data-item-name="${item.name}">
             <td>
-              <div style="font-weight: 600; color: var(--text-main);">${escapeHtml(pt.label || item.name)}</div>
+              <div class="semantic-item-name">${escapeHtml(pt.label || item.name)}</div>
               <div style="font-size: 0.73rem; color: var(--text-dim); font-family: monospace;">${escapeHtml(item.name)}</div>
             </td>
             <td>
@@ -543,8 +543,8 @@ export class SemanticView {
             <td>
               <span class="point-state-badge" id="point-state-${item.name}">${escapeHtml(formattedState)}</span>
             </td>
-            <td style="text-align: right; white-space: nowrap;">
-              <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35rem;">
+            <td class="semantic-cell-right">
+              <div class="semantic-cell-actions">
                 <button class="btn-cmd-link" data-cmd-dialog="${item.name}" title="Send command or post update" aria-label="Actions for ${escapeHtml(item.name)}">⚡</button>
                 <button class="btn-chart-link" data-chart-for="${item.name}" title="View persistence chart" aria-label="View persistence chart for ${escapeHtml(item.name)}">
                   ${CHART_ICON_SVG}
@@ -587,7 +587,7 @@ export class SemanticView {
     const stats = this.model.stats;
 
     viewport.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <div class="semantic-stack">
         <!-- Top Stats Row -->
         <div class="health-stats-grid">
           <div class="health-stat-card">
@@ -602,19 +602,19 @@ export class SemanticView {
           <div class="health-stat-card">
             <span class="health-stat-title">Tagged Semantic Items</span>
             <span class="health-stat-val" style="color: var(--accent-cyan);">${stats.taggedCount}</span>
-            <span style="font-size: 0.72rem; color: var(--text-dim);">${stats.locationsCount} Locations · ${stats.equipmentCount} Equipment</span>
+            <span class="semantic-item-sub">${stats.locationsCount} Locations · ${stats.equipmentCount} Equipment</span>
           </div>
 
           <div class="health-stat-card">
             <span class="health-stat-title">Semantic Orphans</span>
             <span class="health-stat-val" style="color: ${stats.orphansCount === 0 ? 'var(--accent-emerald)' : '#ef4444'};">${stats.orphansCount}</span>
-            <span style="font-size: 0.72rem; color: var(--text-dim);">Tagged items lacking parent</span>
+            <span class="semantic-item-sub">Tagged items lacking parent</span>
           </div>
 
           <div class="health-stat-card">
             <span class="health-stat-title">Untagged Items</span>
             <span class="health-stat-val" style="color: #f59e0b;">${stats.untaggedCount}</span>
-            <span style="font-size: 0.72rem; color: var(--text-dim);">Non-group items</span>
+            <span class="semantic-item-sub">Non-group items</span>
           </div>
         </div>
 
@@ -657,12 +657,12 @@ export class SemanticView {
                     ${this.model.orphans
                       .map((o) => `
                         <tr>
-                          <td style="font-weight: 600; color: var(--text-main);">${escapeHtml(o.name)}</td>
+                          <td class="semantic-item-name">${escapeHtml(o.name)}</td>
                           <td>${escapeHtml(o.type)}</td>
                           <td><span class="semantic-badge badge-point">${escapeHtml(o.semanticClass || o.role)}</span></td>
                           <td><span style="color: var(--text-dim); font-size: 0.78rem;">${(o.item.groupNames || []).join(', ') || 'None'}</span></td>
-                          <td style="text-align: right; white-space: nowrap;">
-                            <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35rem;">
+                          <td class="semantic-cell-right">
+                            <div class="semantic-cell-actions">
                               <button class="btn-cmd-link" data-cmd-dialog="${o.name}" title="Send command or post update" aria-label="Actions for ${escapeHtml(o.name)}">⚡</button>
                               <button class="btn-chart-link" data-chart-for="${o.name}" title="View persistence chart" aria-label="View persistence chart for ${escapeHtml(o.name)}">
                                 ${CHART_ICON_SVG}
@@ -701,8 +701,8 @@ export class SemanticView {
                     <td>${escapeHtml(u.label || '—')}</td>
                     <td>${escapeHtml(u.type)}</td>
                     <td><span class="point-state-badge">${escapeHtml(u.item.state || 'NULL')}</span></td>
-                    <td style="text-align: right; white-space: nowrap;">
-                      <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35rem;">
+                    <td class="semantic-cell-right">
+                      <div class="semantic-cell-actions">
                         <button class="btn-cmd-link" data-cmd-dialog="${u.name}" title="Send command or post update" aria-label="Actions for ${escapeHtml(u.name)}">⚡</button>
                         <button class="btn-chart-link" data-chart-for="${u.name}" title="View persistence chart" aria-label="View persistence chart for ${escapeHtml(u.name)}">
                           ${CHART_ICON_SVG}
