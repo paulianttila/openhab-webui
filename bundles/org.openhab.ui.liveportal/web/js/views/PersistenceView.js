@@ -3,6 +3,7 @@
  */
 import { OpenHabApi } from '../core/api.js';
 import { Auth } from '../core/auth.js';
+import { PersistenceHelper } from '../core/persistence.js';
 import { escapeHtml } from '../core/utils.js';
 
 const COLOR_PALETTE = [
@@ -277,7 +278,7 @@ export class PersistenceView {
         if (exportDropdownMenu) exportDropdownMenu.style.display = 'none';
         if (exportDropdownToggle) exportDropdownToggle.setAttribute('aria-expanded', 'false');
         if (!this.selectedItem || !this.currentData) return;
-        window.PersistenceHelper?.exportCsv(this.selectedItem, this.currentData.data || []);
+        PersistenceHelper.exportCsv(this.selectedItem, this.currentData.data || []);
       });
     }
 
@@ -287,7 +288,7 @@ export class PersistenceView {
         if (exportDropdownMenu) exportDropdownMenu.style.display = 'none';
         if (exportDropdownToggle) exportDropdownToggle.setAttribute('aria-expanded', 'false');
         if (!this.selectedItem || !this.currentData) return;
-        window.PersistenceHelper?.exportJson(this.selectedItem, this.currentData);
+        PersistenceHelper.exportJson(this.selectedItem, this.currentData);
       });
     }
   }
@@ -381,7 +382,7 @@ export class PersistenceView {
   fetchAllServicesPoints(item) {
     const serviceSelect = document.getElementById('persistence-service-select');
     if (!serviceSelect || !item) return;
-    const starttime = this.timeWindow?.startTime ? this.timeWindow.startTime.toISOString() : window.PersistenceHelper?.getStartTime(this.selectedTimeRange);
+    const starttime = this.timeWindow?.startTime ? this.timeWindow.startTime.toISOString() : PersistenceHelper.getStartTime(this.selectedTimeRange);
     const endtime = this.timeWindow?.endTime ? this.timeWindow.endTime.toISOString() : undefined;
 
     const isGroup = item.type === 'Group';
@@ -544,7 +545,7 @@ export class PersistenceView {
     if (placeholder) placeholder.style.display = 'none';
     if (canvas) canvas.style.display = 'block';
 
-    const starttime = this.timeWindow?.startTime ? this.timeWindow.startTime.toISOString() : window.PersistenceHelper?.getStartTime(this.selectedTimeRange);
+    const starttime = this.timeWindow?.startTime ? this.timeWindow.startTime.toISOString() : PersistenceHelper.getStartTime(this.selectedTimeRange);
     const endtime = this.timeWindow?.endTime ? this.timeWindow.endTime.toISOString() : undefined;
     if (!canvas) return;
 
@@ -704,7 +705,7 @@ export class PersistenceView {
 
         this.currentData = data;
         this.currentDatasets = [{ item, data: dataPoints }];
-        const stats = window.PersistenceHelper?.computeStats(dataPoints) || { count: 0, min: null, max: null, avg: null, current: null };
+        const stats = PersistenceHelper.computeStats(dataPoints) || { count: 0, min: null, max: null, avg: null, current: null };
 
         // Update labels for Single Item context
         const lblItem = document.getElementById('label-stat-item');
@@ -764,7 +765,7 @@ export class PersistenceView {
     // 2. Time Window Label
     const labelEl = document.getElementById('time-window-label');
     if (labelEl) {
-      labelEl.textContent = window.PersistenceHelper?.formatTimeRangeLabel(
+      labelEl.textContent = PersistenceHelper.formatTimeRangeLabel(
         this.timeWindow.startTime,
         this.timeWindow.endTime,
         this.timeWindow.isLive,
@@ -812,10 +813,10 @@ export class PersistenceView {
     if (errorEl) errorEl.style.display = 'none';
 
     if (startInput) {
-      startInput.value = window.PersistenceHelper?.toDatetimeLocalString(this.timeWindow.startTime) || '';
+      startInput.value = PersistenceHelper.toDatetimeLocalString(this.timeWindow.startTime) || '';
     }
     if (endInput) {
-      endInput.value = window.PersistenceHelper?.toDatetimeLocalString(this.timeWindow.endTime) || '';
+      endInput.value = PersistenceHelper.toDatetimeLocalString(this.timeWindow.endTime) || '';
     }
   }
 
@@ -828,7 +829,7 @@ export class PersistenceView {
 
   setPresetTimeRange(rangeCode) {
     if (!rangeCode || rangeCode === 'custom') return;
-    const duration = window.PersistenceHelper?.getDurationMs(rangeCode) || 24 * 3600 * 1000;
+    const duration = PersistenceHelper.getDurationMs(rangeCode) || 24 * 3600 * 1000;
     const now = new Date();
     this.selectedTimeRange = rangeCode;
     this.timeWindow = {
@@ -967,8 +968,8 @@ export class PersistenceView {
 
     const startInput = document.getElementById('custom-time-start');
     const endInput = document.getElementById('custom-time-end');
-    if (startInput) startInput.value = window.PersistenceHelper?.toDatetimeLocalString(start) || '';
-    if (endInput) endInput.value = window.PersistenceHelper?.toDatetimeLocalString(end) || '';
+    if (startInput) startInput.value = PersistenceHelper.toDatetimeLocalString(start) || '';
+    if (endInput) endInput.value = PersistenceHelper.toDatetimeLocalString(end) || '';
     const errorEl = document.getElementById('custom-time-error');
     if (errorEl) errorEl.style.display = 'none';
   }
@@ -1000,7 +1001,7 @@ export class PersistenceView {
     for (const pt of dataPoints) {
       const d = new Date(pt.time);
       labels.push(d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', month: 'numeric', day: 'numeric' }));
-      values.push(window.PersistenceHelper?.parseNumericValue(pt.state));
+      values.push(PersistenceHelper.parseNumericValue(pt.state));
     }
 
     const gradient = ctx.createLinearGradient(0, 0, 0, 350);
@@ -1089,7 +1090,7 @@ export class PersistenceView {
       const color = COLOR_PALETTE[index % COLOR_PALETTE.length];
       const dataMap = new Map();
       r.data.forEach(pt => {
-        dataMap.set(pt.time, window.PersistenceHelper?.parseNumericValue(pt.state));
+        dataMap.set(pt.time, PersistenceHelper.parseNumericValue(pt.state));
       });
 
       const values = sortedTimes.map(t => dataMap.has(t) ? dataMap.get(t) : null);
@@ -1172,7 +1173,7 @@ export class PersistenceView {
     datasets.forEach(ds => {
       let prevVal = null;
       (ds.data || []).forEach(pt => {
-        const num = window.PersistenceHelper?.parseNumericValue(pt.state);
+        const num = PersistenceHelper.parseNumericValue(pt.state);
         let delta = '--';
         if (num !== null && prevVal !== null) {
           const diff = num - prevVal;

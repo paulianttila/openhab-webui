@@ -17,6 +17,7 @@
 import { OpenHabApi } from '../core/api.js';
 import { escapeHtml } from '../core/utils.js';
 import { Icons } from '../core/icons.js';
+import { tryParseJson, computeJsonDiff, highlightJson } from '../core/diff.js';
 
 export class MqttView {
   constructor() {
@@ -994,11 +995,11 @@ export class MqttView {
       return;
     }
 
-    try {
-      const parsed = JSON.parse(latest.payload);
-      const highlighted = this.syntaxHighlightJson(parsed);
+    const parsed = tryParseJson(latest.payload);
+    if (parsed) {
+      const highlighted = highlightJson(parsed);
       container.innerHTML = `<pre>${highlighted}</pre>`;
-    } catch (e) {
+    } else {
       container.innerHTML = `
         <div style="margin-bottom: 0.75rem; color: var(--accent-amber); font-size: 0.8rem;">
           ℹ Payload is plain text (not JSON). Showing raw output:
@@ -1006,26 +1007,6 @@ export class MqttView {
         <code>${this.escapeHtml(latest.payload)}</code>
       `;
     }
-  }
-
-  syntaxHighlightJson(json) {
-    let str = JSON.stringify(json, null, 2);
-    str = this.escapeHtml(str);
-    return str.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (match) => {
-      let cls = 'json-num';
-      if (/^"/.test(match)) {
-        if (/:$/.test(match)) {
-          cls = 'json-key';
-        } else {
-          cls = 'json-str';
-        }
-      } else if (/true|false/.test(match)) {
-        cls = 'json-bool';
-      } else if (/null/.test(match)) {
-        cls = 'json-null';
-      }
-      return `<span class="${cls}">${match}</span>`;
-    });
   }
 
   // 3. Diff vs Previous Update View
@@ -1052,19 +1033,17 @@ export class MqttView {
     const prevTime = prev.timestamp.toTimeString().split(' ')[0] + '.' + String(prev.timestamp.getMilliseconds()).padStart(3, '0');
     const currTime = curr.timestamp.toTimeString().split(' ')[0] + '.' + String(curr.timestamp.getMilliseconds()).padStart(3, '0');
 
-    // Attempt JSON property delta comparison
-    let isBothJson = false;
-    let prevJson, currJson;
-    try {
-      prevJson = JSON.parse(prev.payload);
-      currJson = JSON.parse(curr.payload);
-      isBothJson = typeof prevJson === 'object' && prevJson !== null && typeof currJson === 'object' && currJson !== null;
-    } catch (e) {
-      isBothJson = false;
-    }
+    const prevJson = tryParseJson(prev.payload);
+    const currJson = tryParseJson(curr.payload);
 
-    if (isBothJson) {
-      const deltas = this.calculateJsonDeltas(prevJson, currJson);
+    if (prevJson && currJson) {
+      const diff = computeJsonDiff(prevJson, currJson);
+      const deltas = [
+        ...diff.changed.map(d => ({ key: d.key, type: 'modified', oldVal: JSON.stringify(d.prev), newVal: JSON.stringify(d.curr) })),
+        ...diff.added.map(d => ({ key: d.key, type: 'added', oldVal: 'undefined', newVal: JSON.stringify(d.curr) })),
+        ...diff.removed.map(d => ({ key: d.key, type: 'removed', oldVal: JSON.stringify(d.prev), newVal: 'undefined' }))
+      ];
+
       if (summaryEl) {
         summaryEl.innerHTML = `
           <span>Comparing: <strong>${prevTime}</strong> ➔ <strong>${currTime}</strong></span>
@@ -1080,7 +1059,7 @@ export class MqttView {
       let deltaHtml = '<div style="display: flex; flex-direction: column; gap: 0.35rem;">';
       deltas.forEach(d => {
         deltaHtml += `
-          <div class="diff-row ${d.type === 'added' ? 'diff-add' : d.type === 'removed' ? 'diff-del' : 'diff-add'}">
+          <div class="diff-row ${d.type === 'removed' ? 'diff-del' : 'diff-add'}">
             <span style="font-weight: 700; width: 180px; flex-shrink: 0;">${this.escapeHtml(d.key)}:</span>
             <span>${this.escapeHtml(String(d.oldVal))} ➔ <strong style="color: var(--text-main);">${this.escapeHtml(String(d.newVal))}</strong></span>
           </div>
@@ -1105,29 +1084,6 @@ export class MqttView {
         <div class="diff-row diff-add">+ ${this.escapeHtml(curr.payload)}</div>
       `;
     }
-  }
-
-  calculateJsonDeltas(prev, curr, prefix = '') {
-    const changes = [];
-    const allKeys = new Set([...Object.keys(prev || {}), ...Object.keys(curr || {})]);
-
-    for (const key of allKeys) {
-      const fullKey = prefix ? `${prefix}.${key}` : key;
-      const vOld = prev ? prev[key] : undefined;
-      const vNew = curr ? curr[key] : undefined;
-
-      if (vOld === undefined) {
-        changes.push({ key: fullKey, type: 'added', oldVal: 'undefined', newVal: JSON.stringify(vNew) });
-      } else if (vNew === undefined) {
-        changes.push({ key: fullKey, type: 'removed', oldVal: JSON.stringify(vOld), newVal: 'undefined' });
-      } else if (typeof vOld === 'object' && vOld !== null && typeof vNew === 'object' && vNew !== null && !Array.isArray(vOld)) {
-        changes.push(...this.calculateJsonDeltas(vOld, vNew, fullKey));
-      } else if (JSON.stringify(vOld) !== JSON.stringify(vNew)) {
-        changes.push({ key: fullKey, type: 'modified', oldVal: JSON.stringify(vOld), newVal: JSON.stringify(vNew) });
-      }
-    }
-
-    return changes;
   }
 
   // 4. Historical Values Table View

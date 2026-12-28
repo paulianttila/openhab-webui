@@ -220,14 +220,14 @@
               <div class="view-toggle-group" role="group" aria-label="Items display format">
                 <button class="view-toggle-btn active" id="btn-items-table-mode" title="Table View"
                   aria-label="Table View" aria-pressed="true">
-                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z" />
                   </svg>
                   Table
                 </button>
                 <button class="view-toggle-btn" id="btn-items-explorer-mode" title="Hierarchical Explorer View"
                   aria-label="Explorer View" aria-pressed="false">
-                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z" />
                   </svg>
                   Explorer
@@ -235,20 +235,20 @@
               </div>
 
               <!-- Reset Counters Button -->
-              <button class="btn-format-toggle" id="btn-reset-item-counters"
+              <button class="btn-format-toggle btn-icon" id="btn-reset-item-counters"
                 title="Reset all item update counters to 0" aria-label="Reset update counters"
-                style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+               >
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
                 </svg>
               </button>
 
               <!-- State format toggle button -->
-              <button class="btn-format-toggle mode-formatted" id="btn-toggle-state-format"
+              <button class="btn-format-toggle mode-formatted btn-icon" id="btn-toggle-state-format"
                 title="Currently showing formatted states (e.g. 2 decimals / units). Click to show raw state values."
                 aria-label="Toggle between formatted and raw state values" aria-pressed="true"
-                style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+               >
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>
                 </svg>
               </button>
@@ -326,14 +326,14 @@
                       <option value="semantic">Semantic Model</option>
                     </select>
                     <div class="mqtt-tree-actions">
-                      <button class="btn-export btn-xs" id="btn-items-expand-tree" title="Expand all groups" aria-label="Expand all groups" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-expand-tree" title="Expand all groups" aria-label="Expand all groups">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"/></svg>
                       </button>
-                      <button class="btn-export btn-xs" id="btn-items-collapse-tree" title="Collapse all groups" aria-label="Collapse all groups" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-collapse-tree" title="Collapse all groups" aria-label="Collapse all groups">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z"/></svg>
                       </button>
-                      <button class="btn-export btn-xs" id="btn-items-reset-tree" title="Show all items overview" aria-label="Show all items" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-reset-tree" title="Show all items overview" aria-label="Show all items">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
                       </button>
                     </div>
                   </div>
@@ -348,23 +348,23 @@
                 <div class="mqtt-inspector-header">
                   <div class="mqtt-topic-summary-row">
                     <div class="mqtt-topic-path-box">
-                      <button class="btn-export btn-xs" id="btn-items-unselect" title="Back to all items" aria-label="Back to all items" style="display: none; padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-unselect" title="Back to all items" aria-label="Back to all items" style="display: none;">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
                       </button>
                       <div>
                         <span id="items-inspector-title" class="mqtt-topic-title-badge">Select an Item or Group</span>
                         <div id="items-inspector-subtitle" style="font-size: 0.75rem; color: var(--text-muted);"></div>
                       </div>
-                      <button class="btn-export btn-xs" id="btn-items-copy-name" title="Copy item name" aria-label="Copy item name" style="display: none; padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-copy-name" title="Copy item name" aria-label="Copy item name" style="display: none;">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                       </button>
                     </div>
                     <div class="mqtt-topic-meta-chips" id="items-inspector-chips" style="display: none;">
                       <span class="mqtt-chip chip-accent" id="chip-item-type">-</span>
                       <span class="mqtt-chip" id="chip-item-updates">0 updates</span>
                       <span class="mqtt-chip" id="chip-item-time">Never</span>
-                      <button class="btn-export btn-xs" id="btn-items-open-persistence" title="Open in Persistence Explorer" aria-label="Open in Persistence Explorer" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-open-persistence" title="Open in Persistence Explorer" aria-label="Open in Persistence Explorer">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
                       </button>
                     </div>
                   </div>
@@ -380,11 +380,11 @@
                       <button class="mqtt-format-pill" data-item-tab="command" role="tab" aria-selected="false">Publish</button>
                     </div>
                     <div class="mqtt-format-actions">
-                      <button class="btn-export btn-xs" id="btn-items-copy-state" title="Copy current state" aria-label="Copy current state" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-copy-state" title="Copy current state" aria-label="Copy current state">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                       </button>
-                      <button class="btn-export btn-xs" id="btn-items-export-history" title="Export session history as JSON" aria-label="Export session history" style="padding: 0.25rem 0.4rem;">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                      <button class="btn-export btn-xs btn-icon-sm" id="btn-items-export-history" title="Export session history as JSON" aria-label="Export session history">
+                        <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                       </button>
                     </div>
                   </div>
@@ -470,7 +470,7 @@
               <div class="view-toggle-group" role="group" aria-label="Persistence display format">
                 <button class="view-toggle-btn active" id="btn-chart-mode" title="Chart Graph View"
                   aria-label="Chart Graph View" aria-pressed="true">
-                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path
                       d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
                   </svg>
@@ -478,7 +478,7 @@
                 </button>
                 <button class="view-toggle-btn" id="btn-table-mode" title="Data Table View" aria-label="Data Table View"
                   aria-pressed="false">
-                  <svg aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z" />
                   </svg>
                   Table View
@@ -500,7 +500,7 @@
               <!-- Time Navigation Stepper Controls -->
               <div class="time-nav-group" role="group" aria-label="Time navigation controls">
                 <button class="time-nav-btn" id="btn-time-prev" title="Step backward in time" aria-label="Step backward">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
                   </svg>
                 </button>
@@ -509,7 +509,7 @@
                   <span id="time-window-label">Last 24 Hours</span>
                 </button>
                 <button class="time-nav-btn" id="btn-time-next" title="Step forward in time" aria-label="Step forward" disabled>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
+                  <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
                   </svg>
                 </button>
@@ -522,7 +522,7 @@
               <div class="custom-time-popover" id="custom-time-popover" style="display: none;" role="dialog" aria-modal="true" aria-label="Custom time range selector">
                 <div class="popover-header">
                   <div class="popover-title">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;">
+                    <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/>
                     </svg>
                     Custom Time Range
@@ -559,10 +559,10 @@
 
               <!-- Combined Export Dropdown Button -->
               <div class="dropdown-export-wrapper">
-                <button class="btn-export" id="btn-export-dropdown-toggle" title="Export chart data (CSV / JSON)"
+                <button class="btn-export btn-icon" id="btn-export-dropdown-toggle" title="Export chart data (CSV / JSON)"
                   aria-haspopup="true" aria-expanded="false" aria-label="Export chart data menu"
-                  style="padding: 0.45rem 0.6rem;">
-                  <svg aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;" viewBox="0 0 24 24">
+                 >
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
                   </svg>
                   <svg aria-hidden="true" style="width: 11px; height: 11px; fill: currentColor;" viewBox="0 0 24 24">
@@ -732,21 +732,21 @@
               </div>
 
               <!-- Action buttons -->
-              <button class="btn-export" id="btn-toggle-sse-connect" title="Disconnect SSE event stream"
-                aria-label="Connect or disconnect SSE event stream" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-toggle-sse-connect" title="Disconnect SSE event stream"
+                aria-label="Connect or disconnect SSE event stream">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
                 </svg>
               </button>
-              <button class="btn-export" id="btn-toggle-stream-pause" title="Pause live event stream"
-                aria-label="Pause or resume live event stream" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-toggle-stream-pause" title="Pause live event stream"
+                aria-label="Pause or resume live event stream">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
                 </svg>
               </button>
-              <button class="btn-export" id="btn-clear-event-feed" title="Clear current event list"
-                aria-label="Clear event feed list" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-clear-event-feed" title="Clear current event list"
+                aria-label="Clear event feed list">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
                 </svg>
               </button>
@@ -829,31 +829,31 @@
                 <button class="btn-export" id="btn-toggle-follow-tail" title="Auto-scroll: ON (click to disable)"
                   aria-label="Toggle auto-scroll to latest log entries" aria-pressed="true"
                   style="padding: 0.45rem 0.6rem; color: var(--accent-text); border-color: var(--accent-soft-border); background: var(--accent-soft-bg);">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"/>
                   </svg>
                 </button>
-                <button class="btn-export" id="btn-toggle-ws-connect" title="Connect log WebSocket stream"
-                  aria-label="Connect or disconnect log WebSocket stream" style="padding: 0.45rem 0.6rem;">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                <button class="btn-export btn-icon" id="btn-toggle-ws-connect" title="Connect log WebSocket stream"
+                  aria-label="Connect or disconnect log WebSocket stream">
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
                   </svg>
                 </button>
-                <button class="btn-export" id="btn-toggle-log-pause" title="Pause live logs"
-                  aria-label="Pause or resume log stream" style="padding: 0.45rem 0.6rem;">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                <button class="btn-export btn-icon" id="btn-toggle-log-pause" title="Pause live logs"
+                  aria-label="Pause or resume log stream">
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
                   </svg>
                 </button>
-                <button class="btn-export" id="btn-clear-logs" title="Clear console buffer"
-                  aria-label="Clear log console buffer" style="padding: 0.45rem 0.6rem;">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+                <button class="btn-export btn-icon" id="btn-clear-logs" title="Clear console buffer"
+                  aria-label="Clear log console buffer">
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
                   </svg>
                 </button>
-                <button class="btn-export" id="btn-export-logs" title="Download logs as text file (.log)"
-                  aria-label="Download logs as text file" style="padding: 0.45rem 0.6rem;">
-                  <svg aria-hidden="true" style="width: 15px; height: 15px; fill: currentColor;" viewBox="0 0 24 24">
+                <button class="btn-export btn-icon" id="btn-export-logs" title="Download logs as text file (.log)"
+                  aria-label="Download logs as text file">
+                  <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
                   </svg>
                 </button>
@@ -939,33 +939,33 @@
                   <option value="10000">10,000 msgs</option>
                 </select>
               </div>
-              <button class="btn-export" id="btn-mqtt-connect" title="Connect to MQTT broker"
-                aria-label="Connect or disconnect MQTT broker" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-mqtt-connect" title="Connect to MQTT broker"
+                aria-label="Connect or disconnect MQTT broker">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.1 2.58-5.41L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>
                 </svg>
               </button>
-              <button class="btn-export" id="btn-mqtt-pause" title="Pause live message feed"
-                aria-label="Pause or resume live message feed" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-mqtt-pause" title="Pause live message feed"
+                aria-label="Pause or resume live message feed">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
                 </svg>
               </button>
-              <button class="btn-export" id="btn-mqtt-clear" title="Clear message feed"
-                aria-label="Clear message feed" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-mqtt-clear" title="Clear message feed"
+                aria-label="Clear message feed">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
                 </svg>
               </button>
-              <button class="btn-export" id="btn-mqtt-export" title="Export captured messages to JSON"
-                aria-label="Export captured messages to JSON" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-mqtt-export" title="Export captured messages to JSON"
+                aria-label="Export captured messages to JSON">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
                 </svg>
               </button>
-              <button class="btn-export" id="btn-mqtt-config" title="Refresh MQTT brokers configured in openHAB"
-                aria-label="Refresh MQTT brokers" style="padding: 0.45rem 0.6rem;">
-                <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: currentColor;">
+              <button class="btn-export btn-icon" id="btn-mqtt-config" title="Refresh MQTT brokers configured in openHAB"
+                aria-label="Refresh MQTT brokers">
+                <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
                 </svg>
               </button>
@@ -985,15 +985,15 @@
         <!-- Mobile Segmented View Switcher (Tree vs Inspector vs Publish on <=768px) -->
         <div class="mqtt-mobile-view-nav" id="mqtt-mobile-view-nav" role="tablist" aria-label="Mobile MQTT View Mode">
           <button type="button" class="mqtt-mobile-tab-btn active" id="btn-mqtt-mob-tree" data-mob-view="tree" role="tab" aria-selected="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+            <svg class="icon-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
             <span>Topics</span>
           </button>
           <button type="button" class="mqtt-mobile-tab-btn" id="btn-mqtt-mob-inspector" data-mob-view="inspector" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <svg class="icon-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
             <span>Inspector</span>
           </button>
           <button type="button" class="mqtt-mobile-tab-btn" id="btn-mqtt-mob-publish" data-mob-view="publish" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            <svg class="icon-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
             <span>Publish</span>
           </button>
         </div>
@@ -1006,18 +1006,18 @@
             <div class="mqtt-panel-card">
               <div class="mqtt-panel-header">
                 <span class="mqtt-panel-title">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+                  <svg class="icon-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
                   Topic Explorer
                 </span>
                 <div class="mqtt-tree-actions">
-                  <button class="btn-export btn-xs" id="btn-mqtt-expand-tree" title="Expand all topic folders" aria-label="Expand all topic folders" style="padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-mqtt-expand-tree" title="Expand all topic folders" aria-label="Expand all topic folders">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"/></svg>
                   </button>
-                  <button class="btn-export btn-xs" id="btn-mqtt-collapse-tree" title="Collapse all topic folders" aria-label="Collapse all topic folders" style="padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-mqtt-collapse-tree" title="Collapse all topic folders" aria-label="Collapse all topic folders">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z"/></svg>
                   </button>
-                  <button class="btn-export btn-xs" id="btn-mqtt-reset-tree" title="Show all topics" aria-label="Show all topics" style="padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-mqtt-reset-tree" title="Show all topics" aria-label="Show all topics">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
                   </button>
                 </div>
               </div>
@@ -1036,12 +1036,12 @@
             <div class="mqtt-inspector-header">
               <div class="mqtt-topic-summary-row">
                 <div class="mqtt-topic-path-box">
-                  <button class="btn-export btn-xs" id="btn-mqtt-unselect-topic" title="Deselect topic and show all messages" aria-label="Back to all topics" style="display: none; padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-mqtt-unselect-topic" title="Deselect topic and show all messages" aria-label="Back to all topics" style="display: none;">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
                   </button>
                   <span id="mqtt-selected-topic-title" class="mqtt-topic-title-badge">Select a Topic from the Tree</span>
-                  <button class="btn-export btn-xs" id="btn-copy-topic-name" title="Copy topic name" aria-label="Copy topic name" style="display: none; padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-copy-topic-name" title="Copy topic name" aria-label="Copy topic name" style="display: none;">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                   </button>
                 </div>
                 <div class="mqtt-topic-meta-chips" id="mqtt-topic-meta-chips" style="display: none;">
@@ -1068,15 +1068,15 @@
                   <button class="btn-export btn-xs" id="mqtt-autoscroll-btn" title="Auto-scroll: ON (click to disable)"
                     aria-label="Toggle auto-scroll for live MQTT feed" aria-pressed="true"
                     style="display: none; padding: 0.25rem 0.4rem; color: var(--accent-text); border-color: var(--accent-soft-border); background: var(--accent-soft-bg);">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24">
                       <path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"/>
                     </svg>
                   </button>
-                  <button class="btn-export btn-xs" id="btn-copy-payload" title="Copy current payload" aria-label="Copy current payload" style="padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-copy-payload" title="Copy current payload" aria-label="Copy current payload">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                   </button>
-                  <button class="btn-export btn-xs" id="btn-export-topic-history" title="Download topic history as JSON" aria-label="Export topic history" style="padding: 0.25rem 0.4rem;">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                  <button class="btn-export btn-xs btn-icon-sm" id="btn-export-topic-history" title="Download topic history as JSON" aria-label="Export topic history">
+                    <svg class="icon-svg-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                   </button>
                 </div>
               </div>
@@ -1340,83 +1340,7 @@
         </div>
         <button class="app-modal-close" id="btn-modal-close-cmd" title="Close" aria-label="Close dialog">✕</button>
       </div>
-      <div class="app-modal-body" style="padding: 1.25rem;">
-        <!-- Item Overview Bar -->
-        <div class="modal-cmd-meta-box">
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Label:</span>
-            <span class="modal-cmd-meta-val" id="modal-cmd-item-label">-</span>
-          </div>
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Type:</span>
-            <span class="modal-cmd-meta-val" id="modal-cmd-item-type">-</span>
-          </div>
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Current State:</span>
-            <span class="modal-cmd-meta-val" id="modal-cmd-item-state"
-              style="font-weight: 600; color: var(--accent-cyan);">-</span>
-          </div>
-        </div>
-
-        <!-- Segmented Mode Tabs -->
-        <div class="modal-cmd-mode-selector" role="tablist" aria-label="Action Mode">
-          <button type="button" class="modal-cmd-mode-btn active" id="btn-mode-command" role="tab" aria-selected="true"
-            data-mode="command">
-            ⚡ Send Command
-          </button>
-          <button type="button" class="modal-cmd-mode-btn" id="btn-mode-update" role="tab" aria-selected="false"
-            data-mode="update">
-            📝 Post State Update
-          </button>
-        </div>
-
-        <!-- Specialized Visual Controls (Color Picker / Sliders / DateTime) -->
-        <div id="modal-cmd-specialized-container" class="cmd-specialized-box"
-          style="display: none; margin-bottom: 1rem;">
-          <!-- Populated dynamically based on item type -->
-        </div>
-
-        <!-- Quick Pick Chips Section -->
-        <div id="modal-cmd-chips-section" style="margin-bottom: 1rem;">
-          <label id="modal-cmd-chips-label" class="modal-cmd-input-label">Supported Commands:</label>
-          <div id="modal-cmd-quick-chips" class="modal-cmd-chips-container">
-            <!-- Dynamically populated chips -->
-          </div>
-        </div>
-
-        <!-- Payload Input -->
-        <div style="margin-bottom: 1.25rem;">
-          <label for="modal-cmd-payload-input" id="modal-cmd-payload-label" class="modal-cmd-input-label">Command Payload:</label>
-          <div class="cmd-payload-input-wrap">
-            <input type="text" id="modal-cmd-payload-input" class="form-input"
-              placeholder="Enter payload value"
-              style="width: 100%; padding: 0.65rem 0.85rem; font-size: 0.95rem; font-family: var(--font-mono);"
-              autocomplete="off" />
-            <button type="button" id="modal-cmd-unit-badge" class="cmd-unit-badge" style="display: none;"
-              title="Item Unit of Measurement (click to toggle unit in payload)"></button>
-          </div>
-        </div>
-
-        <!-- Status Message / Feedback -->
-        <div id="modal-cmd-status-msg" class="modal-cmd-status" style="display: none;"></div>
-
-        <!-- Actions -->
-        <div
-          style="display: flex; gap: 0.6rem; justify-content: flex-end; align-items: center; margin-top: 1rem; flex-wrap: wrap;">
-          <button type="button" class="btn-export" id="btn-modal-cancel-cmd"
-            style="padding: 0.55rem 1rem;">Cancel</button>
-          <button type="button" class="btn-export" id="btn-modal-post-update"
-            style="padding: 0.55rem 1.1rem; background: var(--accent); border-color: var(--accent-shade); color: var(--accent-on-solid); font-weight: 700; display: none;"
-            title="Post state update via /rest/items/{name}/state (updates openHAB state without hardware actuation)">
-            Post Update
-          </button>
-          <button type="button" class="btn-export" id="btn-modal-send-command"
-            style="padding: 0.55rem 1.1rem; background: var(--accent); border-color: var(--accent-shade); color: var(--accent-on-solid); font-weight: 700;"
-            title="Send command via /rest/items/{name} (triggers hardware bindings and rules)">
-            ⚡ Send Command
-          </button>
-        </div>
-      </div>
+      <div id="modal-cmd-editor-container" class="app-modal-body" style="padding: 1.25rem;"></div>
     </div>
   </div>
 
@@ -1514,7 +1438,6 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/persistence.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 

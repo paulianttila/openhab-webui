@@ -4,6 +4,7 @@
 import { OpenHabApi } from '../core/api.js';
 import { Icons } from '../core/icons.js';
 import { ItemsExplorer } from './ItemsExplorer.js';
+import { renderCommandEditor } from '../components/CommandEditor.js';
 import {
   formatItemState,
   cleanItemLabel,
@@ -15,12 +16,7 @@ import {
   isItemRollershutter,
   isItemOn,
   getItemBrightness,
-  getItemUnit,
-  getItemCommandOptions,
-  getItemStateOptions,
-  rgbHexToHsb,
   hsbToRgbHex,
-  COLOR_PRESETS,
   escapeHtml,
   trapModalFocus,
   releaseModalFocus,
@@ -168,66 +164,10 @@ export class ItemsView {
     if (btnCmdClose) {
       btnCmdClose.addEventListener('click', () => this.closeCommandModal());
     }
-    const btnCmdCancel = document.getElementById('btn-modal-cancel-cmd');
-    if (btnCmdCancel) {
-      btnCmdCancel.addEventListener('click', () => this.closeCommandModal());
-    }
     const modalCmdOverlay = document.getElementById('modal-item-command');
     if (modalCmdOverlay) {
       modalCmdOverlay.addEventListener('click', (e) => {
         if (e.target === modalCmdOverlay) this.closeCommandModal();
-      });
-    }
-    const btnModalSend = document.getElementById('btn-modal-send-command');
-    if (btnModalSend) {
-      btnModalSend.addEventListener('click', () => this.executeModalAction('command'));
-    }
-    const btnModalUpdate = document.getElementById('btn-modal-post-update');
-    if (btnModalUpdate) {
-      btnModalUpdate.addEventListener('click', () => this.executeModalAction('update'));
-    }
-    const btnModeCmd = document.getElementById('btn-mode-command');
-    if (btnModeCmd) {
-      btnModeCmd.addEventListener('click', () => this.setDialogMode('command'));
-    }
-    const btnModeUpd = document.getElementById('btn-mode-update');
-    if (btnModeUpd) {
-      btnModeUpd.addEventListener('click', () => this.setDialogMode('update'));
-    }
-    const specContainer = document.getElementById('modal-cmd-specialized-container');
-    if (specContainer) {
-      specContainer.addEventListener('input', (e) => this.handleSpecializedInput(e));
-      specContainer.addEventListener('change', (e) => this.handleSpecializedChange(e));
-      specContainer.addEventListener('click', (e) => this.handleSpecializedClick(e));
-    }
-    const chipsContainer = document.getElementById('modal-cmd-quick-chips');
-    if (chipsContainer) {
-      chipsContainer.addEventListener('click', (e) => this.handleChipClick(e));
-    }
-    const inputPayload = document.getElementById('modal-cmd-payload-input');
-    if (inputPayload) {
-      inputPayload.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          this.executeModalAction(this.activeDialogMode);
-        }
-      });
-    }
-    const unitBadge = document.getElementById('modal-cmd-unit-badge');
-    if (unitBadge) {
-      unitBadge.addEventListener('click', () => {
-        const inputEl = document.getElementById('modal-cmd-payload-input');
-        const unit = unitBadge.dataset.unit;
-        if (!inputEl || !unit) return;
-        const currentVal = inputEl.value.trim();
-        if (!currentVal) {
-          inputEl.value = unit;
-        } else if (currentVal.endsWith(unit)) {
-          inputEl.value = currentVal.slice(0, -unit.length).trim();
-        } else {
-          inputEl.value = `${currentVal} ${unit}`;
-        }
-        inputEl.focus();
       });
     }
 
@@ -490,559 +430,61 @@ export class ItemsView {
     }
   }
 
-  async openCommandModal(itemName) {
+  openCommandModal(itemName) {
     const item = this.store.items.get(itemName);
     if (!item) return;
 
+    if (this.activeCommandEditor) {
+      this.activeCommandEditor.dispose();
+      this.activeCommandEditor = null;
+    }
+
     this.activeModalItemName = itemName;
-    this.activeModalDetailedItem = null;
 
     const modal = document.getElementById('modal-item-command');
     const subTitle = document.getElementById('modal-cmd-subtitle');
-    const labelEl = document.getElementById('modal-cmd-item-label');
-    const typeEl = document.getElementById('modal-cmd-item-type');
-    const stateEl = document.getElementById('modal-cmd-item-state');
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    const statusEl = document.getElementById('modal-cmd-status-msg');
+    const editorContainer = document.getElementById('modal-cmd-editor-container');
 
     if (subTitle) subTitle.textContent = item.name;
-    if (labelEl) labelEl.textContent = cleanItemLabel(item.label) || item.name;
-    if (typeEl) typeEl.textContent = item.type;
-    if (stateEl) {
-      const isFormatted = this.stateFormat === 'formatted';
-      stateEl.textContent = formatItemState(item, isFormatted);
-    }
-    if (inputEl) {
-      inputEl.value = '';
-    }
-    if (statusEl) {
-      statusEl.style.display = 'none';
-      statusEl.className = 'modal-cmd-status';
-      statusEl.textContent = '';
-    }
 
-    this.setDialogMode('command');
-    this.renderSpecializedControls(item);
-    this.updateUnitBadge(item, null);
+    if (editorContainer) {
+      this.activeCommandEditor = renderCommandEditor(editorContainer, item, {
+        mode: 'command',
+        stateFormat: this.stateFormat,
+        prefillCurrentState: false,
+        showCancel: true,
+        stateElId: 'modal-cmd-item-state',
+        autoFocus: true,
+        fetchMetadata: true,
+        onCancel: () => this.closeCommandModal(),
+        onSuccess: ({ itemName: sentName }) => {
+          this.indicateCommandSent(sentName);
+          setTimeout(() => {
+            if (this.activeModalItemName === sentName) {
+              this.closeCommandModal();
+            }
+          }, 1200);
+        }
+      });
+    }
 
     if (modal) {
       modal.style.display = 'flex';
       trapModalFocus(modal);
-      setTimeout(() => {
-        if (inputEl) inputEl.focus();
-      }, 50);
-    }
-
-    // Enrich options asynchronously if openHAB REST item returns detailed commandDescription / stateDescription
-    try {
-      const detailed = await OpenHabApi.getItem(itemName);
-      if (detailed && this.activeModalItemName === itemName) {
-        this.activeModalDetailedItem = detailed;
-        this.populateCommandChips(item, detailed);
-        this.updatePayloadPlaceholder(item, detailed);
-        this.updateUnitBadge(item, detailed);
-      }
-    } catch {
-      // Non-fatal if metadata fetch fails
-    }
-  }
-
-  updateUnitBadge(item, detailedItem = null) {
-    const badge = document.getElementById('modal-cmd-unit-badge');
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    if (!badge || !inputEl) return;
-
-    const unit = getItemUnit(item, detailedItem);
-    if (unit) {
-      badge.textContent = unit;
-      badge.style.display = 'inline-flex';
-      badge.title = `Unit: ${unit} (click to append/toggle in payload)`;
-      badge.dataset.unit = unit;
-      inputEl.style.paddingRight = `${Math.max(64, unit.length * 10 + 28)}px`;
-    } else {
-      badge.style.display = 'none';
-      badge.textContent = '';
-      badge.removeAttribute('data-unit');
-      inputEl.style.paddingRight = '0.85rem';
     }
   }
 
   closeCommandModal() {
+    if (this.activeCommandEditor) {
+      this.activeCommandEditor.dispose();
+      this.activeCommandEditor = null;
+    }
     const modal = document.getElementById('modal-item-command');
     if (modal) {
       modal.style.display = 'none';
       releaseModalFocus(modal);
     }
     this.activeModalItemName = null;
-    this.activeModalDetailedItem = null;
-  }
-
-  setDialogMode(mode) {
-    this.activeDialogMode = mode === 'update' ? 'update' : 'command';
-    const isCmd = this.activeDialogMode === 'command';
-
-    const btnModeCmd = document.getElementById('btn-mode-command');
-    const btnModeUpd = document.getElementById('btn-mode-update');
-    const chipsLabel = document.getElementById('modal-cmd-chips-label');
-    const payloadLabel = document.getElementById('modal-cmd-payload-label');
-    const payloadInput = document.getElementById('modal-cmd-payload-input');
-    const btnSend = document.getElementById('btn-modal-send-command');
-    const btnUpdate = document.getElementById('btn-modal-post-update');
-
-    if (btnModeCmd) {
-      btnModeCmd.classList.toggle('active', isCmd);
-      btnModeCmd.setAttribute('aria-selected', isCmd ? 'true' : 'false');
-    }
-    if (btnModeUpd) {
-      btnModeUpd.classList.toggle('active', !isCmd);
-      btnModeUpd.setAttribute('aria-selected', !isCmd ? 'true' : 'false');
-    }
-    if (payloadLabel) {
-      payloadLabel.textContent = isCmd ? 'Command Payload:' : 'State Payload:';
-    }
-    const currentItem = this.activeModalItemName ? this.store.items.get(this.activeModalItemName) : null;
-    this.updatePayloadPlaceholder(currentItem, this.activeModalDetailedItem);
-    this.updateUnitBadge(currentItem, this.activeModalDetailedItem);
-
-    // Show only the action button corresponding to the active mode
-    if (btnSend) {
-      btnSend.style.display = isCmd ? 'inline-flex' : 'none';
-      if (isCmd) {
-        btnSend.style.background = 'var(--accent-amber)';
-        btnSend.style.borderColor = 'var(--accent-amber)';
-        btnSend.style.color = '#0b0f19';
-        btnSend.style.fontWeight = '700';
-        btnSend.style.boxShadow = '0 0 12px rgba(245, 158, 11, 0.35)';
-      }
-    }
-    if (btnUpdate) {
-      btnUpdate.style.display = isCmd ? 'none' : 'inline-flex';
-      if (!isCmd) {
-        btnUpdate.style.background = 'var(--accent-blue)';
-        btnUpdate.style.borderColor = 'var(--accent-blue)';
-        btnUpdate.style.color = '#ffffff';
-        btnUpdate.style.fontWeight = '700';
-        btnUpdate.style.boxShadow = '0 0 12px rgba(59, 130, 246, 0.35)';
-      }
-    }
-
-    if (this.activeModalItemName) {
-      const item = this.store.items.get(this.activeModalItemName);
-      if (item) {
-        this.populateCommandChips(item, this.activeModalDetailedItem);
-      }
-    }
-  }
-
-  renderSpecializedControls(item) {
-    const specContainer = document.getElementById('modal-cmd-specialized-container');
-    if (!specContainer) return;
-
-    if (isItemColor(item)) {
-      const stateStr = String(item.state || '0,0,100');
-      const hexVal = hsbToRgbHex(stateStr) || '#ffffff';
-      const brightness = getItemBrightness(item);
-
-      specContainer.innerHTML = `
-        <div class="cmd-spec-label">
-          <span>Visual Color &amp; Brightness</span>
-          <span class="cmd-color-hsb-val" id="cmd-color-hsb-display">${escapeHtml(stateStr)}</span>
-        </div>
-        <div class="cmd-color-layout">
-          <div class="cmd-color-main-row">
-            <div class="cmd-color-picker-wrapper">
-              <input type="color" id="modal-cmd-color-picker" class="cmd-color-picker" value="${hexVal}" title="Choose color">
-              <div class="cmd-color-info">
-                <span style="font-weight: 600; color: var(--text-main);">Visual Picker</span>
-                <span style="color: var(--text-muted); font-size: 0.7rem;">Converts to HSB (H,S,B)</span>
-              </div>
-            </div>
-            <div class="cmd-color-swatches-grid">
-              ${COLOR_PRESETS.map(p => `
-                <button type="button" class="cmd-color-swatch" style="background: ${p.hex};" data-color-hsb="${p.hsb}" data-color-hex="${p.hex}" title="${escapeHtml(p.name)} (${p.hsb})"></button>
-              `).join('')}
-            </div>
-          </div>
-          <div>
-            <div class="cmd-spec-label" style="margin-top: 0.35rem; margin-bottom: 0.25rem;">
-              <span>Brightness</span>
-              <span class="cmd-spec-slider-badge" id="cmd-color-bright-badge">${brightness}%</span>
-            </div>
-            <div class="cmd-spec-slider-row">
-              <input type="range" id="modal-cmd-color-bright-slider" min="0" max="100" value="${brightness}">
-            </div>
-          </div>
-        </div>
-      `;
-      specContainer.style.display = 'block';
-
-    } else if (isItemDimmer(item)) {
-      const brightness = getItemBrightness(item);
-      specContainer.innerHTML = `
-        <div class="cmd-spec-label">
-          <span>Set Brightness Level</span>
-          <span class="cmd-spec-slider-badge" id="modal-cmd-dimmer-badge">${brightness}%</span>
-        </div>
-        <div class="cmd-spec-slider-row">
-          <input type="range" id="modal-cmd-dimmer-slider" min="0" max="100" value="${brightness}">
-        </div>
-      `;
-      specContainer.style.display = 'block';
-
-    } else if (isItemRollershutter(item)) {
-      const pos = Math.round(parseFloat(item.state)) || 0;
-      specContainer.innerHTML = `
-        <div class="cmd-spec-label">
-          <span>Shutter Position (0% = Open, 100% = Closed)</span>
-          <span class="cmd-spec-slider-badge" id="modal-cmd-shutter-badge">${pos}%</span>
-        </div>
-        <div class="cmd-spec-slider-row">
-          <input type="range" id="modal-cmd-shutter-slider" min="0" max="100" value="${pos}">
-        </div>
-      `;
-      specContainer.style.display = 'block';
-
-    } else if (item.type && item.type.startsWith('DateTime')) {
-      let dtLocal = '';
-      try {
-        const d = (item.state && item.state !== 'NULL' && item.state !== 'UNDEF')
-          ? new Date(item.state)
-          : new Date();
-        if (!isNaN(d.getTime())) {
-          const pad = (n) => String(n).padStart(2, '0');
-          dtLocal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        }
-      } catch {
-        dtLocal = '';
-      }
-
-      specContainer.innerHTML = `
-        <div class="cmd-spec-label">
-          <span>Date &amp; Time Picker</span>
-          <span>Local Time</span>
-        </div>
-        <div class="cmd-spec-datetime-row">
-          <input type="datetime-local" id="modal-cmd-datetime-input" class="cmd-spec-datetime-input" value="${dtLocal}">
-          <button type="button" class="btn-toggle" id="modal-cmd-datetime-now" style="padding: 0.45rem 0.75rem; white-space: nowrap;">Set NOW</button>
-        </div>
-      `;
-      specContainer.style.display = 'block';
-
-    } else {
-      specContainer.innerHTML = '';
-      specContainer.style.display = 'none';
-    }
-  }
-
-  handleSpecializedInput(e) {
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    if (!inputEl) return;
-
-    if (e.target.id === 'modal-cmd-color-picker') {
-      const hex = e.target.value;
-      const bSlider = document.getElementById('modal-cmd-color-bright-slider');
-      const b = bSlider ? parseInt(bSlider.value, 10) : 100;
-      const hsb = rgbHexToHsb(hex, b);
-      inputEl.value = hsb;
-      const displayEl = document.getElementById('cmd-color-hsb-display');
-      if (displayEl) displayEl.textContent = hsb;
-      return;
-    }
-
-    if (e.target.id === 'modal-cmd-color-bright-slider') {
-      const b = parseInt(e.target.value, 10);
-      const badge = document.getElementById('cmd-color-bright-badge');
-      if (badge) badge.textContent = `${b}%`;
-
-      const picker = document.getElementById('modal-cmd-color-picker');
-      const hex = picker ? picker.value : '#ffffff';
-      const hsb = rgbHexToHsb(hex, b);
-      inputEl.value = hsb;
-      const displayEl = document.getElementById('cmd-color-hsb-display');
-      if (displayEl) displayEl.textContent = hsb;
-      return;
-    }
-
-    if (e.target.id === 'modal-cmd-dimmer-slider') {
-      const val = e.target.value;
-      const badge = document.getElementById('modal-cmd-dimmer-badge');
-      if (badge) badge.textContent = `${val}%`;
-      inputEl.value = val;
-      return;
-    }
-
-    if (e.target.id === 'modal-cmd-shutter-slider') {
-      const val = e.target.value;
-      const badge = document.getElementById('modal-cmd-shutter-badge');
-      if (badge) badge.textContent = `${val}%`;
-      inputEl.value = val;
-      return;
-    }
-
-    if (e.target.id === 'modal-cmd-datetime-input') {
-      try {
-        const val = e.target.value;
-        if (val) {
-          const d = new Date(val);
-          inputEl.value = d.toISOString();
-        }
-      } catch {
-        inputEl.value = e.target.value;
-      }
-      return;
-    }
-  }
-
-  handleSpecializedChange(e) {
-    this.handleSpecializedInput(e);
-  }
-
-  handleSpecializedClick(e) {
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    if (!inputEl) return;
-
-    const swatch = e.target.closest('.cmd-color-swatch');
-    if (swatch) {
-      const hsb = swatch.dataset.colorHsb;
-      const hex = swatch.dataset.colorHex;
-      if (hsb) {
-        inputEl.value = hsb;
-        const displayEl = document.getElementById('cmd-color-hsb-display');
-        if (displayEl) displayEl.textContent = hsb;
-
-        const picker = document.getElementById('modal-cmd-color-picker');
-        if (picker && hex) picker.value = hex;
-
-        const parts = hsb.split(',');
-        if (parts.length === 3) {
-          const b = parseInt(parts[2], 10);
-          const bSlider = document.getElementById('modal-cmd-color-bright-slider');
-          if (bSlider) bSlider.value = b;
-          const bBadge = document.getElementById('cmd-color-bright-badge');
-          if (bBadge) bBadge.textContent = `${b}%`;
-        }
-      }
-      return;
-    }
-
-    if (e.target.id === 'modal-cmd-datetime-now') {
-      const now = new Date();
-      inputEl.value = now.toISOString();
-
-      const pad = (n) => String(n).padStart(2, '0');
-      const dtLocal = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      const dtInput = document.getElementById('modal-cmd-datetime-input');
-      if (dtInput) dtInput.value = dtLocal;
-      return;
-    }
-  }
-
-  populateCommandChips(item, detailedItem = null) {
-    const chipsContainer = document.getElementById('modal-cmd-quick-chips');
-    const chipsLabel = document.getElementById('modal-cmd-chips-label');
-    const chipsSection = document.getElementById('modal-cmd-chips-section');
-    if (!chipsContainer) return;
-
-    const isCmd = this.activeDialogMode === 'command';
-    const type = String(item.type || '');
-    const groupType = String(item.groupType || '');
-    const effectiveType = (groupType && groupType !== 'None')
-      ? groupType
-      : (type.startsWith('Group:') ? type.slice(6).split(':')[0] : type);
-    const source = detailedItem || item;
-    const hasExplicitOptions = (isCmd && source.commandDescription?.commandOptions?.length > 0) ||
-      (!isCmd && source.stateDescription?.options?.length > 0);
-
-    // Contextual Labeling: differentiate discrete enums from continuous ranges / shortcuts
-    if (chipsLabel) {
-      if (isItemDimmer(item) || effectiveType.startsWith('Dimmer') || isItemColor(item) || isItemRollershutter(item)) {
-        chipsLabel.textContent = isCmd ? 'Commands & Quick Presets:' : 'Quick Presets:';
-      } else if (effectiveType.startsWith('Number')) {
-        chipsLabel.textContent = hasExplicitOptions
-          ? (isCmd ? 'Supported Commands:' : 'Defined States:')
-          : 'Quick Presets:';
-      } else if (isItemSwitch(item) || effectiveType === 'Switch' || effectiveType.startsWith('Contact') || effectiveType.startsWith('Player')) {
-        chipsLabel.textContent = isCmd ? 'Supported Commands:' : 'Valid State Values:';
-      } else if (type === 'Group' || type.startsWith('Group')) {
-        chipsLabel.textContent = isCmd ? 'Supported Commands:' : 'Valid State Values:';
-      } else {
-        chipsLabel.textContent = isCmd ? 'Supported Commands:' : 'Valid State Values:';
-      }
-    }
-
-    const options = isCmd
-      ? getItemCommandOptions(item, detailedItem)
-      : getItemStateOptions(item, detailedItem);
-
-    if (chipsSection) {
-      chipsSection.style.display = options.length > 0 ? 'block' : 'none';
-    }
-
-    chipsContainer.innerHTML = options.map(opt => {
-      return `<button type="button" class="cmd-chip" data-cmd-val="${escapeHtml(opt.value)}" title="Use '${escapeHtml(opt.value)}'">${escapeHtml(opt.label)}</button>`;
-    }).join('');
-  }
-
-  updatePayloadPlaceholder(item, detailedItem = null) {
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    if (!inputEl) return;
-    const isCmd = this.activeDialogMode === 'command';
-    if (!item) {
-      inputEl.placeholder = isCmd ? 'e.g. ON, OFF' : 'e.g. ON, OFF, 21.5, NULL';
-      return;
-    }
-
-    const type = String(item.type || '');
-    const groupType = String(item.groupType || '');
-    const effectiveType = (groupType && groupType !== 'None')
-      ? groupType
-      : (type.startsWith('Group:') ? type.slice(6).split(':')[0] : type);
-
-    const source = detailedItem || item;
-    const stateDesc = source.stateDescription || {};
-
-    if (isItemSwitch(item) || effectiveType === 'Switch') {
-      inputEl.placeholder = 'e.g. ON, OFF';
-    } else if (effectiveType.startsWith('Contact')) {
-      inputEl.placeholder = isCmd ? 'e.g. REFRESH' : 'e.g. OPEN, CLOSED';
-    } else if (isItemDimmer(item) || effectiveType.startsWith('Dimmer')) {
-      inputEl.placeholder = isCmd ? 'e.g. 0 – 100, ON, OFF, INCREASE' : 'e.g. 0 – 100';
-    } else if (isItemColor(item) || effectiveType.startsWith('Color')) {
-      inputEl.placeholder = isCmd ? 'e.g. 210,80,100 or ON, OFF' : 'e.g. 210,80,100 (H,S,B)';
-    } else if (isItemRollershutter(item) || effectiveType.startsWith('Rollershutter')) {
-      inputEl.placeholder = isCmd ? 'e.g. UP, DOWN, STOP, 0 – 100' : 'e.g. 0 – 100';
-    } else if (effectiveType.startsWith('Player')) {
-      inputEl.placeholder = isCmd ? 'e.g. PLAY, PAUSE, NEXT' : 'e.g. PLAY, PAUSE';
-    } else if (effectiveType.startsWith('Number')) {
-      const unit = getItemUnit(item, detailedItem);
-      const unitSuffix = unit ? ` ${unit}` : '';
-      const min = stateDesc.minimum;
-      const max = stateDesc.maximum;
-      if (min !== undefined && max !== undefined) {
-        inputEl.placeholder = `e.g. ${min}${unitSuffix} – ${max}${unitSuffix}`;
-      } else if (item.state && item.state !== 'NULL' && item.state !== 'UNDEF' && !isNaN(parseFloat(item.state))) {
-        inputEl.placeholder = `e.g. ${parseFloat(item.state)}${unitSuffix}`;
-      } else {
-        inputEl.placeholder = unit ? `e.g. 0${unitSuffix}, 21.5${unitSuffix}` : 'e.g. 0, 21.5, -5';
-      }
-    } else if (effectiveType.startsWith('DateTime')) {
-      inputEl.placeholder = 'e.g. 2026-10-25T12:00:00Z';
-    } else if (effectiveType.startsWith('String')) {
-      inputEl.placeholder = 'e.g. text string';
-    } else if (effectiveType.startsWith('Location')) {
-      inputEl.placeholder = 'e.g. 60.1699,24.9384,25';
-    } else if (type === 'Group' || type.startsWith('Group')) {
-      // Base group without specific item type aggregation
-      inputEl.placeholder = isCmd ? 'e.g. ON, OFF' : 'e.g. NULL, UNDEF';
-    } else {
-      inputEl.placeholder = isCmd ? 'e.g. ON, OFF' : 'e.g. ON, OFF, 21.5, NULL';
-    }
-  }
-
-  handleChipClick(e) {
-    const chip = e.target.closest('.cmd-chip');
-    if (!chip) return;
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    if (!inputEl) return;
-    const val = chip.dataset.cmdVal;
-    inputEl.value = val;
-    inputEl.focus();
-
-    const chipsContainer = document.getElementById('modal-cmd-quick-chips');
-    if (chipsContainer) {
-      chipsContainer.querySelectorAll('.cmd-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-    }
-  }
-
-  async executeModalAction(mode) {
-    if (!this.activeModalItemName) return;
-    const itemName = this.activeModalItemName;
-    const activeMode = mode || this.activeDialogMode || 'command';
-
-    const inputEl = document.getElementById('modal-cmd-payload-input');
-    const statusEl = document.getElementById('modal-cmd-status-msg');
-    const btnSend = document.getElementById('btn-modal-send-command');
-    const btnUpdate = document.getElementById('btn-modal-post-update');
-
-    const payload = inputEl ? inputEl.value.trim() : '';
-    if (!payload && payload !== '0') {
-      if (statusEl) {
-        statusEl.className = 'modal-cmd-status status-error';
-        statusEl.textContent = activeMode === 'command'
-          ? 'Please enter a command value.'
-          : 'Please enter a state value.';
-        statusEl.style.display = 'block';
-      }
-      if (inputEl) inputEl.focus();
-      return;
-    }
-
-    let finalPayload = payload;
-    const currentItem = this.store.items.get(itemName);
-    const unit = getItemUnit(currentItem, this.activeModalDetailedItem);
-    // If item has a detected unit and user entered a plain numeric value, auto-append unit
-    if (unit && /^[-+]?[0-9]*\.?[0-9]+$/.test(payload)) {
-      finalPayload = `${payload} ${unit}`;
-    }
-
-    if (btnSend) btnSend.disabled = true;
-    if (btnUpdate) btnUpdate.disabled = true;
-
-    if (statusEl) {
-      statusEl.className = 'modal-cmd-status status-loading';
-      statusEl.textContent = activeMode === 'command'
-        ? `Sending command "${finalPayload}" to ${itemName}...`
-        : `Posting state update "${finalPayload}" to ${itemName}...`;
-      statusEl.style.display = 'block';
-    }
-
-    try {
-      if (activeMode === 'command') {
-        await OpenHabApi.sendCommand(itemName, finalPayload);
-        this.indicateCommandSent(itemName);
-      } else {
-        await OpenHabApi.postUpdate(itemName, finalPayload);
-        this.indicateCommandSent(itemName);
-      }
-
-      if (statusEl) {
-        statusEl.className = 'modal-cmd-status status-success';
-        statusEl.textContent = activeMode === 'command'
-          ? `✓ Command "${finalPayload}" sent successfully.`
-          : `✓ State updated to "${finalPayload}" successfully.`;
-        statusEl.style.display = 'block';
-      }
-
-      const stateEl = document.getElementById('modal-cmd-item-state');
-      if (stateEl && activeMode === 'update') {
-        stateEl.textContent = finalPayload;
-      }
-
-      setTimeout(() => {
-        if (this.activeModalItemName === itemName) {
-          this.closeCommandModal();
-        }
-      }, 1200);
-
-    } catch (err) {
-      console.error(`Failed to execute ${mode} on ${itemName}:`, err);
-      if (statusEl) {
-        statusEl.className = 'modal-cmd-status status-error';
-        statusEl.textContent = `✕ Error: ${err.message}`;
-        statusEl.style.display = 'block';
-      }
-
-      if (err.message && (err.message.includes('401') || err.message.includes('403'))) {
-        const proceed = confirm(`openHAB authentication required (${err.message}).\n\nWould you like to configure your API Token now?`);
-        if (proceed && typeof window !== 'undefined' && window.openAuthTokenModal) {
-          window.openAuthTokenModal();
-        }
-      }
-    } finally {
-      if (btnSend) btnSend.disabled = false;
-      if (btnUpdate) btnUpdate.disabled = false;
-    }
   }
 
   toggleStateFormat() {

@@ -1,7 +1,7 @@
 /**
  * openHAB Persistence Query & Data Analysis Helper
  */
-const PersistenceHelper = {
+export const PersistenceHelper = {
   /**
    * Calculate ISO start timestamp based on relative range code
    */
@@ -189,4 +189,4 @@ const PersistenceHelper = {
   }
 };
 
-window.PersistenceHelper = PersistenceHelper;
+export default PersistenceHelper;

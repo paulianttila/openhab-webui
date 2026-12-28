@@ -279,6 +279,39 @@
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
 }
 
+/* Icon-Only Toolbar Buttons & Shared Inline SVG Sizing */
+.btn-icon {
+  padding: 0.45rem 0.6rem;
+}
+
+.btn-icon-sm {
+  padding: 0.25rem 0.4rem;
+}
+
+.btn-icon-active {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent-cyan);
+}
+
+.icon-svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.icon-svg-sm {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.icon-svg-check {
+  fill: var(--accent-emerald);
+}
+
 /* Searchable Combobox */
 .searchable-item-combobox {
   position: relative;

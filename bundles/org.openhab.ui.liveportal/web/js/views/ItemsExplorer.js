@@ -5,21 +5,13 @@
  */
 import { OpenHabApi } from '../core/api.js';
 import { buildSemanticModel } from '../core/semantic.js';
+import { renderCommandEditor } from '../components/CommandEditor.js';
 import {
   formatItemState,
   cleanItemLabel,
   escapeHtml,
   formatTimestamp,
-  downloadFile,
-  isItemColor,
-  isItemDimmer,
-  isItemRollershutter,
-  getItemUnit,
-  getItemCommandOptions,
-  getItemStateOptions,
-  COLOR_PRESETS,
-  rgbHexToHsb,
-  hsbToRgbHex
+  downloadFile
 } from '../core/utils.js';
 import { Icons } from '../core/icons.js';
 import {
@@ -705,6 +697,10 @@ export class ItemsExplorer {
       this.chartInstance.destroy();
       this.chartInstance = null;
     }
+    if (this.activeCommandEditor && this.activeTab !== 'command') {
+      this.activeCommandEditor.dispose();
+      this.activeCommandEditor = null;
+    }
 
     switch (this.activeTab) {
       case 'state':
@@ -987,231 +983,25 @@ export class ItemsExplorer {
   }
 
   renderCommandTab(item, container) {
-    const isCommand = this.commandMode === 'command';
-    const rawState = item.state !== undefined && item.state !== null ? String(item.state) : 'NULL';
-    const formattedState = formatItemState(item, this.itemsView.stateFormat);
-    const unit = getItemUnit(item);
-    const options = isCommand ? getItemCommandOptions(item) : getItemStateOptions(item);
-
-    // Specialized visual controls (Color / Dimmer / Rollershutter / DateTime)
-    let specializedHtml = '';
-    if (isItemColor(item)) {
-      const hex = hsbToRgbHex(rawState) || '#ffffff';
-      const swatches = COLOR_PRESETS.map(p =>
-        `<button type="button" class="cmd-color-swatch" style="background: ${p.hex};" data-exp-swatch="${p.hex}" title="${escapeHtml(p.name)}"></button>`
-      ).join('');
-      specializedHtml = `
-        <div class="cmd-specialized-box" style="margin-bottom: 1rem;">
-          <div class="cmd-spec-label"><span>Color Picker (HSB)</span></div>
-          <div class="cmd-color-layout">
-            <div class="cmd-color-main-row">
-              <div class="cmd-color-picker-wrapper">
-                <input type="color" id="exp-color-picker" class="cmd-color-picker" value="${hex}">
-                <div class="cmd-color-info">
-                  <span style="color: var(--text-dim);">HSB Value</span>
-                  <span class="cmd-color-hsb-val" id="exp-color-hsb">${escapeHtml(rawState)}</span>
-                </div>
-              </div>
-              <div class="cmd-color-swatches-grid">${swatches}</div>
-            </div>
-          </div>
-        </div>
-      `;
-    } else if (isItemDimmer(item) || isItemRollershutter(item)) {
-      const val = Math.max(0, Math.min(100, parseInt(rawState, 10) || 0));
-      specializedHtml = `
-        <div class="cmd-specialized-box" style="margin-bottom: 1rem;">
-          <div class="cmd-spec-label"><span>${isItemRollershutter(item) ? 'Position' : 'Level'} (0–100%)</span></div>
-          <div class="cmd-spec-slider-row">
-            <input type="range" id="exp-cmd-slider" class="range-slider" min="0" max="100" value="${val}">
-            <span class="cmd-spec-slider-badge" id="exp-cmd-slider-val">${val}%</span>
-          </div>
-        </div>
-      `;
-    } else if (item.type === 'DateTime') {
-      const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-      specializedHtml = `
-        <div class="cmd-specialized-box" style="margin-bottom: 1rem;">
-          <div class="cmd-spec-label"><span>Date &amp; Time Picker</span></div>
-          <div class="cmd-spec-datetime-row">
-            <input type="datetime-local" id="exp-cmd-datetime" class="cmd-spec-datetime-input" value="${nowLocal}">
-            <button type="button" class="btn-export btn-xs" id="exp-cmd-datetime-now">Now</button>
-          </div>
-        </div>
-      `;
+    if (this.activeCommandEditor) {
+      this.activeCommandEditor.dispose();
+      this.activeCommandEditor = null;
     }
 
-    const chipsHtml = options.map(opt => {
-      const val = typeof opt === 'string' ? opt : (opt.command ?? opt.value ?? '');
-      const lbl = typeof opt === 'string' ? opt : (opt.label && opt.label !== val ? `${val} (${opt.label})` : val);
-      return `<button type="button" class="cmd-chip" data-exp-chip="${escapeHtml(String(val))}">${escapeHtml(String(lbl))}</button>`;
-    }).join('');
-
-    const defaultPayload = (rawState === 'NULL' || rawState === 'UNDEF') ? '' : rawState;
-
-    container.innerHTML = `
-      <div class="mqtt-publisher-panel-card" style="padding: 0; max-width: 620px;">
-        <!-- Item Overview Bar -->
-        <div class="modal-cmd-meta-box">
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Label:</span>
-            <span class="modal-cmd-meta-val">${escapeHtml(cleanItemLabel(item.label) || item.name)}</span>
-          </div>
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Type:</span>
-            <span class="modal-cmd-meta-val">${escapeHtml(item.type || '-')}</span>
-          </div>
-          <div class="modal-cmd-meta-row">
-            <span class="modal-cmd-meta-label">Current State:</span>
-            <span class="modal-cmd-meta-val" id="exp-cmd-current-state" style="font-weight: 600; color: var(--accent-cyan);">${escapeHtml(formattedState)}</span>
-          </div>
-        </div>
-
-        <!-- Segmented Mode Switcher -->
-        <div class="modal-cmd-mode-selector" role="tablist" aria-label="Action Mode">
-          <button type="button" class="modal-cmd-mode-btn${isCommand ? ' active' : ''}" data-mode="command" role="tab" aria-selected="${isCommand ? 'true' : 'false'}">⚡ Send Command</button>
-          <button type="button" class="modal-cmd-mode-btn${!isCommand ? ' active' : ''}" data-mode="update" role="tab" aria-selected="${!isCommand ? 'true' : 'false'}">📝 Post State Update</button>
-        </div>
-
-        ${specializedHtml}
-
-        ${chipsHtml ? `
-          <div style="margin-bottom: 1rem;">
-            <label class="modal-cmd-input-label">${isCommand ? 'Supported Commands:' : 'Common States:'}</label>
-            <div class="modal-cmd-chips-container">${chipsHtml}</div>
-          </div>
-        ` : ''}
-
-        <!-- Payload Input + Unit Badge -->
-        <form id="exp-cmd-form">
-          <div style="margin-bottom: 1rem;">
-            <label for="exp-cmd-input" class="modal-cmd-input-label">${isCommand ? 'Command Payload:' : 'State Payload:'}</label>
-            <div class="cmd-payload-input-wrap">
-              <input type="text" id="exp-cmd-input" class="form-input" value="${escapeHtml(defaultPayload)}"
-                placeholder="Enter payload value"
-                style="width: 100%; padding: 0.6rem 0.85rem; font-size: 0.92rem; font-family: var(--font-mono);" autocomplete="off">
-              ${unit ? `<button type="button" id="exp-cmd-unit-badge" class="cmd-unit-badge" title="Click to toggle unit (${escapeHtml(unit)}) in payload">${escapeHtml(unit)}</button>` : ''}
-            </div>
-          </div>
-
-          <div id="exp-cmd-status" class="modal-cmd-status" style="display: none;"></div>
-
-          <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <button type="submit" class="btn-chart-link" style="padding: 0.45rem 0.95rem; font-size: 0.82rem;">
-              ${isCommand ? '⚡ Send Command' : '📝 Post Update'}
-            </button>
-          </div>
-        </form>
-      </div>
-    `;
-
-    const input = container.querySelector('#exp-cmd-input');
-
-    container.querySelectorAll('.modal-cmd-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.commandMode = btn.dataset.mode;
-        this.renderCommandTab(item, container);
-      });
+    this.activeCommandEditor = renderCommandEditor(container, item, {
+      mode: this.commandMode,
+      stateFormat: this.itemsView.stateFormat,
+      prefillCurrentState: true,
+      showCancel: false,
+      stateElId: 'exp-cmd-current-state',
+      autoFocus: false,
+      fetchMetadata: true,
+      wrapperClass: 'mqtt-publisher-panel-card',
+      wrapperStyle: 'padding: 0; max-width: 620px;',
+      onModeChange: (newMode) => {
+        this.commandMode = newMode;
+      }
     });
-
-    container.querySelectorAll('[data-exp-chip]').forEach(chip => {
-      chip.addEventListener('click', () => {
-        if (input) input.value = chip.dataset.expChip;
-        container.querySelectorAll('[data-exp-chip]').forEach(c => c.classList.toggle('active', c === chip));
-      });
-    });
-
-    // Color picker & swatches
-    const colorPicker = container.querySelector('#exp-color-picker');
-    const colorHsbEl = container.querySelector('#exp-color-hsb');
-    const applyHexColor = (hexVal) => {
-      const hsb = rgbHexToHsb(hexVal);
-      if (input) input.value = hsb;
-      if (colorHsbEl) colorHsbEl.textContent = hsb;
-      if (colorPicker) colorPicker.value = hexVal;
-    };
-    if (colorPicker) {
-      colorPicker.addEventListener('input', (e) => applyHexColor(e.target.value));
-    }
-    container.querySelectorAll('[data-exp-swatch]').forEach(sw => {
-      sw.addEventListener('click', () => applyHexColor(sw.dataset.expSwatch));
-    });
-
-    // Dimmer / Rollershutter slider
-    const slider = container.querySelector('#exp-cmd-slider');
-    const sliderVal = container.querySelector('#exp-cmd-slider-val');
-    if (slider) {
-      slider.addEventListener('input', () => {
-        if (sliderVal) sliderVal.textContent = `${slider.value}%`;
-        if (input) input.value = slider.value;
-      });
-    }
-
-    // DateTime picker
-    const dtInput = container.querySelector('#exp-cmd-datetime');
-    const dtNowBtn = container.querySelector('#exp-cmd-datetime-now');
-    if (dtInput) {
-      dtInput.addEventListener('change', () => {
-        if (dtInput.value && input) {
-          input.value = new Date(dtInput.value).toISOString();
-        }
-      });
-    }
-    if (dtNowBtn) {
-      dtNowBtn.addEventListener('click', () => {
-        const now = new Date();
-        if (input) input.value = now.toISOString();
-        if (dtInput) {
-          dtInput.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-        }
-      });
-    }
-
-    // Unit toggle badge
-    const unitBadge = container.querySelector('#exp-cmd-unit-badge');
-    if (unitBadge && input && unit) {
-      unitBadge.addEventListener('click', () => {
-        const cur = input.value.trim();
-        if (cur.endsWith(` ${unit}`)) {
-          input.value = cur.slice(0, -(unit.length + 1)).trim();
-        } else if (cur) {
-          input.value = `${cur} ${unit}`;
-        }
-      });
-    }
-
-    // Submit form
-    const form = container.querySelector('#exp-cmd-form');
-    const statusEl = container.querySelector('#exp-cmd-status');
-    if (form && input) {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const val = input.value;
-        if (statusEl) {
-          statusEl.style.display = 'block';
-          statusEl.className = 'modal-cmd-status status-loading';
-          statusEl.textContent = isCommand ? 'Sending command...' : 'Posting state update...';
-        }
-        try {
-          if (isCommand) {
-            await OpenHabApi.sendCommand(item.name, val);
-          } else {
-            await OpenHabApi.postUpdate(item.name, val);
-          }
-          if (statusEl) {
-            statusEl.className = 'modal-cmd-status status-success';
-            statusEl.textContent = isCommand
-              ? `✓ Command "${val}" sent to ${item.name}`
-              : `✓ State "${val}" posted to ${item.name}`;
-          }
-        } catch (err) {
-          if (statusEl) {
-            statusEl.className = 'modal-cmd-status status-error';
-            statusEl.textContent = `✕ ${err.message || 'Operation failed'}`;
-          }
-        }
-      });
-    }
   }
 }
 
