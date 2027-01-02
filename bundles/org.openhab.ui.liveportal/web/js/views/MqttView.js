@@ -778,7 +778,15 @@ export class MqttView {
     container.innerHTML = '';
     const fragment = document.createDocumentFragment();
 
-    const sortedTopChildren = Array.from(this.treeRoot.children.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    const profileOrder = Object.keys(this.profiles);
+    const sortedTopChildren = Array.from(this.treeRoot.children.entries()).sort((a, b) => {
+      const idxA = profileOrder.indexOf(a[0]);
+      const idxB = profileOrder.indexOf(b[0]);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a[0].localeCompare(b[0]);
+    });
 
     for (const [, node] of sortedTopChildren) {
       const el = this.buildTreeNodeElement(node, 0);
