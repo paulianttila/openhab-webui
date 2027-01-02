@@ -12,6 +12,9 @@
  */
 package org.openhab.ui.liveportal.internal.mqtt;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,6 +33,8 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.common.ThreadPoolManager;
 import org.openhab.core.config.core.ConfigUtil;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnection;
+import org.openhab.core.io.transport.mqtt.MqttBrokerConnection.MqttVersion;
+import org.openhab.core.io.transport.mqtt.MqttBrokerConnection.Protocol;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnectionConfig;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingRegistry;
@@ -49,10 +54,14 @@ import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 
 /**
- * Server-side multi-broker MQTT proxy built on {@code org.openhab.core.io.transport.mqtt}.
- * Discovers existing {@code mqtt:broker} Things from {@link ThingRegistry} and dedicated
- * {@link LivePortalMqttBrokerService} factory instances, opening isolated on-demand
- * {@link MqttBrokerConnection}s only while admin SSE clients are actively listening.
+ * Server-side multi-broker MQTT proxy built on
+ * {@code org.openhab.core.io.transport.mqtt}.
+ * Discovers existing {@code mqtt:broker} Things from {@link ThingRegistry} and
+ * dedicated
+ * {@link LivePortalMqttBrokerService} factory instances, opening isolated
+ * on-demand
+ * {@link MqttBrokerConnection}s only while admin SSE clients are actively
+ * listening.
  *
  * @author Pauli Anttila - Initial contribution
  */
@@ -62,6 +71,7 @@ public class MqttProxyService {
 
     public static final int ALIVE_INTERVAL_SECONDS = 15;
     public static final long IDLE_TEARDOWN_GRACE_MS = 15_000L;
+    public static final String SETTINGS_BROKER_PREFIX = "settings:";
     private static final ThingTypeUID MQTT_BROKER_TYPE = new ThingTypeUID("mqtt", "broker");
     private static final ThingTypeUID MQTT_SYSTEM_BROKER_TYPE = new ThingTypeUID("mqtt", "systemBroker");
 
@@ -105,7 +115,8 @@ public class MqttProxyService {
     }
 
     /**
-     * Lists all available MQTT brokers (Thing-backed and dedicated) with safe metadata only (no credentials).
+     * Lists all available MQTT brokers (Thing-backed and dedicated) with safe
+     * metadata only (no credentials).
      */
     public List<BrokerInfoDTO> listBrokers() {
         LivePortalConfiguration portalCfg = livePortalTile.getConfiguration();
@@ -134,6 +145,23 @@ public class MqttProxyService {
             }
         }
 
+        List<String> brokerSpecs = portalCfg.mqttBrokers;
+        for (int i = 0; i < brokerSpecs.size(); i++) {
+            ParsedBrokerSpec parsed = parseBrokerSpec(brokerSpecs.get(i), portalCfg.defaultMqttTopicFilter);
+            if (parsed == null) {
+                continue;
+            }
+            String id = SETTINGS_BROKER_PREFIX + i;
+            MqttBrokerSession session = sessions.get(id);
+            String cfgHost = parsed.config.host;
+            String host = cfgHost != null ? cfgHost : "";
+            Integer cfgPort = parsed.config.port;
+            int port = cfgPort != null ? cfgPort.intValue() : (parsed.config.secure ? 8883 : 1883);
+            result.add(new BrokerInfoDTO(id, parsed.name, host, port, parsed.config.secure, "settings",
+                    parsed.defaultTopicFilter, session != null && session.isConnected(),
+                    session != null ? session.getClientCount() : 0));
+        }
+
         for (LivePortalMqttBrokerService broker : dedicatedBrokers.values()) {
             LivePortalMqttBrokerConfig cfg = broker.getConfiguration();
             if (cfg.host.isBlank()) {
@@ -159,16 +187,19 @@ public class MqttProxyService {
     /**
      * Subscribes an admin SSE client to the requested broker and topic filter.
      *
-     * @return {@code true} if the broker exists and the subscription was registered, {@code false} if unknown broker.
+     * @return {@code true} if the broker exists and the subscription was
+     *         registered, {@code false} if unknown broker.
      */
     public boolean subscribe(String brokerId, @Nullable String topicFilter, Sse sse, SseEventSink sink) {
         return subscribeMany(List.of(brokerId), topicFilter, sse, sink);
     }
 
     /**
-     * Subscribes a single admin SSE client to one or more brokers over a multiplexed SSE stream.
+     * Subscribes a single admin SSE client to one or more brokers over a
+     * multiplexed SSE stream.
      *
-     * @return {@code true} if at least one requested broker exists and was registered, {@code false} otherwise.
+     * @return {@code true} if at least one requested broker exists and was
+     *         registered, {@code false} otherwise.
      */
     public boolean subscribeMany(List<String> brokerIds, @Nullable String topicFilter, Sse sse, SseEventSink sink) {
         Map<String, MqttBrokerConnectionConfig> resolved = new LinkedHashMap<>();
@@ -233,7 +264,8 @@ public class MqttProxyService {
     }
 
     /**
-     * Visible for testing: runs one maintenance cycle (heartbeats, timeouts, idle teardown).
+     * Visible for testing: runs one maintenance cycle (heartbeats, timeouts, idle
+     * teardown).
      */
     void runMaintenance() {
         long now = System.currentTimeMillis();
@@ -251,7 +283,15 @@ public class MqttProxyService {
     protected MqttBrokerConnection createConnection(MqttBrokerConnectionConfig cfg) {
         String cfgHost = cfg.host;
         String host = cfgHost != null ? cfgHost : "localhost";
-        String clientId = "openhab-liveportal-" + UUID.randomUUID().toString().substring(0, 8);
+        String configuredClientId = cfg.clientID;
+        String clientId;
+        if (configuredClientId != null && !configuredClientId.isBlank()) {
+            clientId = configuredClientId.trim();
+        } else {
+            String rawPrefix = livePortalTile.getConfiguration().mqttClientIdPrefix;
+            String prefix = !rawPrefix.isBlank() ? rawPrefix.trim() : "openhab-liveportal";
+            clientId = prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
+        }
         MqttBrokerConnection conn = new MqttBrokerConnection(cfg.protocol, cfg.mqttVersion, host, cfg.port, cfg.secure,
                 cfg.hostnameValidated, clientId);
         String username = cfg.username;
@@ -262,18 +302,46 @@ public class MqttProxyService {
         if (keepAlive != null && keepAlive.intValue() > 0) {
             conn.setKeepAliveInterval(keepAlive.intValue());
         }
+        if (cfg.protocol == Protocol.WEBSOCKETS) {
+            if (!cfg.webSocketPath.isBlank()) {
+                conn.setWebSocketPath(cfg.webSocketPath);
+            }
+            if (!cfg.webSocketSubprotocol.isBlank()) {
+                conn.setWebSocketSubprotocol(cfg.webSocketSubprotocol);
+            }
+        }
         return conn;
     }
 
     Optional<MqttBrokerConnectionConfig> resolveBrokerConfig(String brokerId) {
+        LivePortalConfiguration portalCfg = livePortalTile.getConfiguration();
+        if (brokerId.startsWith(SETTINGS_BROKER_PREFIX)) {
+            String idxStr = brokerId.substring(SETTINGS_BROKER_PREFIX.length());
+            try {
+                int idx = Integer.parseInt(idxStr);
+                List<String> brokerSpecs = portalCfg.mqttBrokers;
+                if (idx >= 0 && idx < brokerSpecs.size()) {
+                    ParsedBrokerSpec parsed = parseBrokerSpec(brokerSpecs.get(idx), portalCfg.defaultMqttTopicFilter);
+                    return parsed != null ? Optional.of(parsed.config) : Optional.empty();
+                }
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+            return Optional.empty();
+        }
         if (brokerId.startsWith("thing:")) {
-            if (!livePortalTile.getConfiguration().discoverMqttBrokerThings) {
+            if (!portalCfg.discoverMqttBrokerThings) {
                 return Optional.empty();
             }
             String uid = brokerId.substring("thing:".length());
             for (Thing thing : thingRegistry.getAll()) {
                 if (thing.getUID().getAsString().equals(uid)) {
-                    return Optional.ofNullable(resolveThingBrokerConfig(thing));
+                    MqttBrokerConnectionConfig thingCfg = resolveThingBrokerConfig(thing);
+                    if (thingCfg != null) {
+                        // Never reuse the mqtt:broker Thing's own clientID so we never kick it off the broker
+                        thingCfg.clientID = null;
+                    }
+                    return Optional.ofNullable(thingCfg);
                 }
             }
             return Optional.empty();
@@ -282,8 +350,7 @@ public class MqttProxyService {
         if (custom != null) {
             LivePortalMqttBrokerConfig cfg = custom.getConfiguration();
             if (!cfg.host.isBlank()) {
-                return Optional.of(
-                        cfg.toConnectionConfig("openhab-liveportal-" + UUID.randomUUID().toString().substring(0, 8)));
+                return Optional.of(cfg.toConnectionConfig(null));
             }
         }
         return Optional.empty();
@@ -300,6 +367,128 @@ public class MqttProxyService {
 
     static boolean topicMatchesFilter(String topic, String filter) {
         return MqttTopicMatcher.matches(topic, filter);
+    }
+
+    /**
+     * Parses a broker specification of the form:
+     * {@code [Name|](mqtt|mqtts|ws|wss)://[user[:password]@]host[:port][/wsPath][?tls=true&hostnameValidated=false&clientId=id&topic=filter&version=5&keepAlive=60&wsSubprotocol=mqtt]}.
+     */
+    @Nullable
+    ParsedBrokerSpec parseBrokerSpec(@Nullable String rawSpec, String fallbackTopicFilter) {
+        if (rawSpec == null || rawSpec.isBlank()) {
+            return null;
+        }
+        String trimmed = rawSpec.trim();
+        String explicitName = null;
+        String uriPart = trimmed;
+        int pipeIdx = trimmed.indexOf('|');
+        if (pipeIdx > 0 && !trimmed.substring(0, pipeIdx).contains("://")) {
+            explicitName = trimmed.substring(0, pipeIdx).trim();
+            uriPart = trimmed.substring(pipeIdx + 1).trim();
+        }
+        if (uriPart.isBlank()) {
+            return null;
+        }
+        if (!uriPart.contains("://")) {
+            uriPart = "mqtt://" + uriPart;
+        }
+        URI uri;
+        try {
+            uri = new URI(uriPart);
+        } catch (URISyntaxException e) {
+            logger.warn("Ignoring invalid MQTT broker URI '{}': {}", explicitName != null ? explicitName : "",
+                    e.getMessage());
+            return null;
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        String scheme = uri.getScheme();
+        boolean isWs = "ws".equalsIgnoreCase(scheme) || "wss".equalsIgnoreCase(scheme);
+        boolean secure = "mqtts".equalsIgnoreCase(scheme) || "ssl".equalsIgnoreCase(scheme)
+                || "tls".equalsIgnoreCase(scheme) || "wss".equalsIgnoreCase(scheme);
+        int explicitPort = uri.getPort();
+
+        MqttBrokerConnectionConfig cfg = new MqttBrokerConnectionConfig();
+        cfg.host = host;
+        cfg.protocol = isWs ? Protocol.WEBSOCKETS : Protocol.TCP;
+        cfg.secure = secure;
+        if (isWs && uri.getPath() != null && !uri.getPath().isBlank()) {
+            cfg.webSocketPath = uri.getPath();
+        }
+
+        String userInfo = uri.getRawUserInfo();
+        if (userInfo != null && !userInfo.isEmpty()) {
+            int colonIdx = userInfo.indexOf(':');
+            if (colonIdx >= 0) {
+                cfg.username = URLDecoder.decode(userInfo.substring(0, colonIdx), StandardCharsets.UTF_8);
+                cfg.password = URLDecoder.decode(userInfo.substring(colonIdx + 1), StandardCharsets.UTF_8);
+            } else {
+                cfg.username = URLDecoder.decode(userInfo, StandardCharsets.UTF_8);
+            }
+        }
+
+        String topicFilter = fallbackTopicFilter;
+        String rawQuery = uri.getRawQuery();
+        if (rawQuery != null && !rawQuery.isBlank()) {
+            for (String pair : rawQuery.split("&")) {
+                int eqIdx = pair.indexOf('=');
+                if (eqIdx <= 0) {
+                    continue;
+                }
+                String key = URLDecoder.decode(pair.substring(0, eqIdx), StandardCharsets.UTF_8);
+                String val = URLDecoder.decode(pair.substring(eqIdx + 1), StandardCharsets.UTF_8).trim();
+                if (val.isEmpty()) {
+                    continue;
+                }
+                if ("tls".equalsIgnoreCase(key) || "secure".equalsIgnoreCase(key)) {
+                    cfg.secure = Boolean.parseBoolean(val);
+                } else if ("hostnameValidated".equalsIgnoreCase(key)) {
+                    cfg.hostnameValidated = Boolean.parseBoolean(val);
+                } else if ("clientId".equalsIgnoreCase(key)) {
+                    cfg.clientID = val;
+                } else if ("topic".equalsIgnoreCase(key)) {
+                    topicFilter = val;
+                } else if ("version".equalsIgnoreCase(key) || "mqttVersion".equalsIgnoreCase(key)) {
+                    if ("5".equals(val) || "5.0".equals(val) || "v5".equalsIgnoreCase(val)) {
+                        cfg.mqttVersion = MqttVersion.V5;
+                    } else if ("3".equals(val) || "3.1.1".equals(val) || "v3".equalsIgnoreCase(val)) {
+                        cfg.mqttVersion = MqttVersion.V3;
+                    }
+                } else if ("keepAlive".equalsIgnoreCase(key)) {
+                    try {
+                        int seconds = Integer.parseInt(val);
+                        if (seconds > 0) {
+                            cfg.keepAlive = seconds;
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // ignore invalid keepAlive
+                    }
+                } else if ("wsSubprotocol".equalsIgnoreCase(key)) {
+                    cfg.webSocketSubprotocol = val;
+                }
+            }
+        }
+
+        int defaultPort = isWs ? (cfg.secure ? 443 : 80) : (cfg.secure ? 8883 : 1883);
+        cfg.port = explicitPort > 0 ? explicitPort : defaultPort;
+
+        String displayName = (explicitName != null && !explicitName.isBlank()) ? explicitName : host;
+        cfg.name = displayName;
+        return new ParsedBrokerSpec(displayName, cfg, topicFilter);
+    }
+
+    private static final class ParsedBrokerSpec {
+        final String name;
+        final MqttBrokerConnectionConfig config;
+        final String defaultTopicFilter;
+
+        ParsedBrokerSpec(String name, MqttBrokerConnectionConfig config, String defaultTopicFilter) {
+            this.name = name;
+            this.config = config;
+            this.defaultTopicFilter = defaultTopicFilter;
+        }
     }
 
     public static class BrokerInfoDTO {

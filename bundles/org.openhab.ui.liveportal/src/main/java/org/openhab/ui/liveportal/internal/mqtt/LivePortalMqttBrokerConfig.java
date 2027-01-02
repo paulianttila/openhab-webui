@@ -30,9 +30,10 @@ public class LivePortalMqttBrokerConfig {
     public boolean secure = false;
     public @Nullable String username;
     public @Nullable String password;
+    public @Nullable String clientId;
     public String defaultTopicFilter = "#";
 
-    public MqttBrokerConnectionConfig toConnectionConfig(String clientId) {
+    public MqttBrokerConnectionConfig toConnectionConfig(@Nullable String fallbackClientId) {
         MqttBrokerConnectionConfig cfg = new MqttBrokerConnectionConfig();
         cfg.name = name;
         cfg.host = host;
@@ -41,7 +42,9 @@ public class LivePortalMqttBrokerConfig {
         cfg.secure = secure;
         cfg.username = username;
         cfg.password = password;
-        cfg.clientID = clientId;
+        String configuredClientId = clientId;
+        cfg.clientID = (configuredClientId != null && !configuredClientId.isBlank()) ? configuredClientId.trim()
+                : fallbackClientId;
         return cfg;
     }
 }

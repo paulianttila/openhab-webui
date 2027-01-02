@@ -12,6 +12,8 @@
  */
 package org.openhab.ui.liveportal.internal;
 
+import java.util.List;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
@@ -34,4 +36,6 @@ public class LivePortalConfiguration {
     public String defaultMqttTopicFilter = "#";
     public int mqttMaxPayloadBytes = 32768;
     public int mqttSessionTimeoutMinutes = 30;
+    public String mqttClientIdPrefix = "openhab-liveportal";
+    public List<String> mqttBrokers = List.of();
 }

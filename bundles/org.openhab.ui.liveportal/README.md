@@ -33,4 +33,9 @@ Configure under **Settings → Add-on Settings → Live Portal UI** (service PID
 
 ### Dedicated MQTT Brokers
 
-In addition to discovered `mqtt:broker` Things, you can configure additional dedicated MQTT brokers using OSGi factory PID `org.openhab.ui.liveportal.broker` (e.g. `services/liveportal-brokers.cfg` or via Karaf `config:edit --factory org.openhab.ui.liveportal.broker`). Values support `${ENV:VAR_NAME}` placeholders.
+In addition to discovered `mqtt:broker` Things, you can configure custom MQTT brokers directly under **Settings → Add-on Settings → Live Portal UI → Custom MQTT Brokers** using URI format (`[Name|](mqtt|mqtts|ws|wss)://[user[:password]@]host[:port][/wsPath][?params]`), or via OSGi factory PID `org.openhab.ui.liveportal.broker`. Values support `${ENV:VAR_NAME}` placeholders.
+
+**Custom MQTT Broker URI examples:**
+- Plain TCP: `Home|mqtt://192.168.1.10:1883` (or shorthand `192.168.1.10:1883`)
+- TLS with credentials, custom Client ID, MQTT v5, and self-signed cert: `Lab|mqtts://user:${ENV:MQTT_PASS}@10.0.0.5:8883?hostnameValidated=false&clientId=liveportal-lab&version=5`
+- WebSocket over TLS with custom topic filter (`#` URL-encoded as `%23`): `Cloud WS|wss://user:pass@broker.example.com/mqtt?topic=home/%23&keepAlive=60`

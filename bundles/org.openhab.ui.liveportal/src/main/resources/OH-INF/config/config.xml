@@ -83,6 +83,19 @@
 			<description>Maximum unattended duration of an MQTT SSE stream before automatic disconnect (0 = unlimited).</description>
 			<default>30</default>
 		</parameter>
+		<parameter name="mqttClientIdPrefix" type="text" required="false">
+			<label>MQTT Client ID Prefix</label>
+			<description>Prefix used when auto-generating unique MQTT client IDs (format: &lt;prefix&gt;-&lt;uuid&gt;).</description>
+			<default>openhab-liveportal</default>
+		</parameter>
+		<parameter name="mqttBrokers" type="text" required="false" multiple="true">
+			<label>Custom MQTT Brokers</label>
+			<description>Optional MQTT brokers in URI format:
+				[Name|](mqtt|mqtts|ws|wss)://[user[:password]@]host[:port][/wsPath][?tls=true&amp;hostnameValidated=false&amp;clientId=id&amp;topic=filter&amp;version=5&amp;keepAlive=60&amp;wsSubprotocol=mqtt].
+				Supports ${ENV:VAR_NAME}. Examples: "Home|mqtt://192.168.1.10:1883",
+				"Lab|mqtts://user:${ENV:MQTT_PASS}@10.0.0.5:8883?hostnameValidated=false&amp;clientId=liveportal-lab&amp;version=5",
+				"Cloud WS|wss://user:pass@broker.example.com/mqtt?topic=home/%23".</description>
+		</parameter>
 	</config-description>
 
 	<config-description uri="ui:liveportal:broker">
@@ -111,6 +124,10 @@
 			<label>Password</label>
 			<description>Optional MQTT broker password (stored server-side only). Supports ${ENV:VAR_NAME}.</description>
 			<context>password</context>
+		</parameter>
+		<parameter name="clientId" type="text" required="false">
+			<label>Client ID</label>
+			<description>Optional fixed MQTT Client ID for this broker. Leave blank to auto-generate a unique ID.</description>
 		</parameter>
 		<parameter name="defaultTopicFilter" type="text" required="false">
 			<label>Default Topic Filter</label>

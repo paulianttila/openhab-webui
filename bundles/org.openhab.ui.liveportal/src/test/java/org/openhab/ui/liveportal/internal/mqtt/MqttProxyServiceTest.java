@@ -25,6 +25,8 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnection;
+import org.openhab.core.io.transport.mqtt.MqttBrokerConnection.MqttVersion;
+import org.openhab.core.io.transport.mqtt.MqttBrokerConnection.Protocol;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnectionConfig;
 import org.openhab.core.io.transport.mqtt.MqttConnectionState;
 import org.openhab.core.thing.Thing;
@@ -189,5 +191,65 @@ public class MqttProxyServiceTest {
         }
         verify(connA, times(1)).stop();
         verify(connB, times(1)).stop();
+    }
+
+    @Test
+    public void testSettingsMqttBrokersUriParsingAndThingClientIdIsolation() {
+        ThingRegistry thingRegistry = mock(ThingRegistry.class);
+        Thing brokerThing = mock(Thing.class);
+        when(brokerThing.getThingTypeUID()).thenReturn(new ThingTypeUID("mqtt", "broker"));
+        when(brokerThing.getUID()).thenReturn(new ThingUID("mqtt", "broker", "home"));
+        when(brokerThing.getLabel()).thenReturn("Home Mosquitto");
+        when(brokerThing.getConfiguration())
+                .thenReturn(new Configuration(Map.of("host", "192.168.1.10", "clientID", "openhab-main-thing")));
+        when(thingRegistry.getAll()).thenReturn(List.of(brokerThing));
+
+        LivePortalTile tile = new LivePortalTile(null, Map.of("mqttBrokers", List.of(
+                "Lab Broker|mqtts://labuser:lab%3Apass@10.0.0.5:8883?hostnameValidated=false&clientId=lab-cid&topic=lab/%23&version=5&keepAlive=45",
+                "WS Broker|wss://ws.example.com/mqtt?wsSubprotocol=mqttv3.1",
+                "TLS Override|mqtt://192.168.1.50?tls=true", "invalid://")));
+
+        MqttProxyService service = new MqttProxyService(thingRegistry, tile);
+        try {
+            List<BrokerInfoDTO> brokers = service.listBrokers();
+            assertEquals(4, brokers.size());
+
+            BrokerInfoDTO lab = brokers.stream()
+                    .filter(b -> (MqttProxyService.SETTINGS_BROKER_PREFIX + "0").equals(b.id)).findFirst()
+                    .orElseThrow();
+            assertEquals("Lab Broker", lab.name);
+            assertEquals("10.0.0.5", lab.host);
+            assertEquals(8883, lab.port);
+            assertTrue(lab.secure);
+            assertEquals("lab/#", lab.defaultTopicFilter);
+
+            MqttBrokerConnectionConfig labCfg = service
+                    .resolveBrokerConfig(MqttProxyService.SETTINGS_BROKER_PREFIX + "0").orElseThrow();
+            assertEquals("labuser", labCfg.username);
+            assertEquals("lab:pass", labCfg.password);
+            assertEquals("lab-cid", labCfg.clientID);
+            assertFalse(labCfg.hostnameValidated);
+            assertEquals(MqttVersion.V5, labCfg.mqttVersion);
+            assertEquals(45, labCfg.keepAlive);
+
+            MqttBrokerConnectionConfig wsCfg = service
+                    .resolveBrokerConfig(MqttProxyService.SETTINGS_BROKER_PREFIX + "1").orElseThrow();
+            assertEquals(Protocol.WEBSOCKETS, wsCfg.protocol);
+            assertTrue(wsCfg.secure);
+            assertEquals(443, wsCfg.port);
+            assertEquals("/mqtt", wsCfg.webSocketPath);
+            assertEquals("mqttv3.1", wsCfg.webSocketSubprotocol);
+
+            MqttBrokerConnectionConfig tlsOverrideCfg = service
+                    .resolveBrokerConfig(MqttProxyService.SETTINGS_BROKER_PREFIX + "2").orElseThrow();
+            assertTrue(tlsOverrideCfg.secure);
+            assertEquals(8883, tlsOverrideCfg.port);
+
+            // Thing-backed broker must NOT inherit the Thing's own clientID
+            MqttBrokerConnectionConfig thingCfg = service.resolveBrokerConfig("thing:mqtt:broker:home").orElseThrow();
+            assertNull(thingCfg.clientID);
+        } finally {
+            service.deactivate();
+        }
     }
 }
