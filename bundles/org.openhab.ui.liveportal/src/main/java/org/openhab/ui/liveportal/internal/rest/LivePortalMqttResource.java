@@ -241,6 +241,10 @@ public class LivePortalMqttResource implements RESTResource {
                 return Response.status(Status.BAD_GATEWAY).entity(Map.of("error", "Failed to publish message")).build();
             }
             return Response.ok(Map.of("status", "published", "topic", topic)).build();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.warn("Interrupted while publishing MQTT message to '{}' on broker '{}'", topic, brokerId);
+            return Response.status(Status.BAD_GATEWAY).entity(Map.of("error", "Publish interrupted")).build();
         } catch (Exception e) {
             logger.warn("Failed to publish MQTT message to '{}' on broker '{}': {}", topic, brokerId, e.getMessage());
             return Response.status(Status.BAD_GATEWAY).entity(Map.of("error", "Failed to publish message")).build();

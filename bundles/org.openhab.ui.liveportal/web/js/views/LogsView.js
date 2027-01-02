@@ -389,10 +389,11 @@ export class LogsView {
     else if (entry.level === 'DEBUG') levelClass = 'level-debug';
     else if (entry.level === 'TRACE') levelClass = 'level-trace';
 
+    const safeLogger = escapeHtml(entry.logger);
     row.innerHTML = `
       <span class="log-time">${entry.timestamp}</span>
       <span class="log-level ${levelClass}">${entry.level}</span>
-      <span class="log-logger" title="${entry.logger}">${entry.logger}</span>
+      <span class="log-logger" title="${safeLogger}">${safeLogger}</span>
       <span class="log-msg">${escapeHtml(entry.message)}</span>
     `;
 
@@ -474,11 +475,12 @@ export class LogsView {
       else if (entry.level === 'DEBUG') levelClass = 'level-debug';
       else if (entry.level === 'TRACE') levelClass = 'level-trace';
 
+      const safeLogger = escapeHtml(entry.logger);
       return `
         <div class="log-entry ${entry.level === 'ERROR' ? 'level-row-error' : (entry.level === 'WARN' ? 'level-row-warn' : '')}">
           <span class="log-time">${entry.timestamp}</span>
           <span class="log-level ${levelClass}">${entry.level}</span>
-          <span class="log-logger" data-filter-logger="${entry.logger}" title="${entry.logger}">${entry.logger}</span>
+          <span class="log-logger" data-filter-logger="${safeLogger}" title="${safeLogger}">${safeLogger}</span>
           <span class="log-msg">${escapeHtml(entry.message)}</span>
         </div>
       `;
@@ -729,17 +731,18 @@ export class LogsView {
 
     tbody.innerHTML = filtered.map(l => {
       const name = l.loggerName || l.logger || '';
+      const safeName = escapeHtml(name);
       const currentLevel = (l.level || 'DEFAULT').toUpperCase();
       return `
         <tr>
-          <td><code style="color: var(--text-main); font-size: 0.8rem;">${name}</code></td>
+          <td><code style="color: var(--text-main); font-size: 0.8rem;">${safeName}</code></td>
           <td>
-            <select class="logger-select-level" data-logger-target="${name}">
+            <select class="logger-select-level" data-logger-target="${safeName}">
               ${levels.map(lvl => `<option value="${lvl}" ${lvl === currentLevel ? 'selected' : ''}>${lvl}</option>`).join('')}
             </select>
           </td>
           <td style="text-align: right;">
-            <button class="btn-export" data-reset-logger="${name}" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Reset</button>
+            <button class="btn-export" data-reset-logger="${safeName}" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Reset</button>
           </td>
         </tr>
       `;

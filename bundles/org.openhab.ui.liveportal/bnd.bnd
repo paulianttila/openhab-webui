@@ -4,8 +4,6 @@ Import-Package: \
   io.swagger.v3.oas.annotations.*;resolution:=optional,\
   jakarta.annotation.security.*;resolution:=optional,\
   org.eclipse.jdt.annotation.*;resolution:=optional,\
-  org.openhab.core.automation.annotation.*;resolution:=optional;version=!,\
   org.openhab.core.io.transport.mqtt*;resolution:=optional;version=!,\
   org.openhab.*;version=!,\
-  com.google.common.*;version="14.0",\
   *

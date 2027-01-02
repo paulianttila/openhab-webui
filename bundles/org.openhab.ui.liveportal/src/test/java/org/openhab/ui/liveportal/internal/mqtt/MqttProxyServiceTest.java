@@ -17,12 +17,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnection;
 import org.openhab.core.io.transport.mqtt.MqttBrokerConnection.MqttVersion;
@@ -35,6 +37,7 @@ import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.ui.liveportal.internal.LivePortalTile;
 import org.openhab.ui.liveportal.internal.mqtt.MqttProxyService.BrokerInfoDTO;
+import org.openhab.ui.liveportal.internal.mqtt.MqttProxyService.MqttMessageDTO;
 import org.osgi.framework.Constants;
 
 import jakarta.ws.rs.sse.OutboundSseEvent;
@@ -250,6 +253,62 @@ public class MqttProxyServiceTest {
             assertNull(thingCfg.clientID);
         } finally {
             service.deactivate();
+        }
+    }
+
+    @Test
+    public void testBrokerSessionHandlesUtf8BinaryAndTruncation() {
+        MqttBrokerConnection mockConn = mock(MqttBrokerConnection.class);
+        when(mockConn.start()).thenReturn(CompletableFuture.completedFuture(true));
+        when(mockConn.stop()).thenReturn(CompletableFuture.completedFuture(true));
+        when(mockConn.connectionState()).thenReturn(MqttConnectionState.CONNECTED);
+        when(mockConn.subscribe(anyString(), any())).thenReturn(CompletableFuture.completedFuture(true));
+
+        Sse sse = mock(Sse.class);
+        OutboundSseEvent.Builder builder = mock(OutboundSseEvent.Builder.class);
+        OutboundSseEvent event = mock(OutboundSseEvent.class);
+        when(sse.newEventBuilder()).thenReturn(builder);
+        when(builder.name(anyString())).thenReturn(builder);
+        when(builder.mediaType(any())).thenReturn(builder);
+        when(builder.data(any())).thenReturn(builder);
+        when(builder.build()).thenReturn(event);
+
+        SseEventSink sink = mock(SseEventSink.class);
+        when(sink.isClosed()).thenReturn(false);
+        when(sink.send(any())).thenReturn(CompletableFuture.completedFuture(null));
+
+        MqttBrokerConnectionConfig cfg = new MqttBrokerConnectionConfig();
+        cfg.host = "localhost";
+        MqttBrokerSession session = new MqttBrokerSession("settings:0", cfg, 1024, c -> mockConn);
+        try {
+            session.addClient(new SseClientHandle(sse, sink, "home/#", 0L));
+
+            // Matching UTF-8 message
+            session.processMessage("home/temp", "21.5".getBytes(StandardCharsets.UTF_8));
+            // Non-matching topic should be ignored
+            session.processMessage("office/temp", "19.0".getBytes(StandardCharsets.UTF_8));
+            // Invalid UTF-8 bytes should be Base64-encoded with binary=true
+            session.processMessage("home/bin", new byte[] { (byte) 0xFF, (byte) 0xFE, 0x01 });
+            // Oversized payload (> 1024 bytes) should be truncated
+            session.processMessage("home/big", "a".repeat(1500).getBytes(StandardCharsets.UTF_8));
+
+            ArgumentCaptor<Object> dataCaptor = ArgumentCaptor.forClass(Object.class);
+            verify(builder, atLeast(4)).data(dataCaptor.capture());
+            List<MqttMessageDTO> messages = dataCaptor.getAllValues().stream().filter(MqttMessageDTO.class::isInstance)
+                    .map(MqttMessageDTO.class::cast).toList();
+            assertEquals(3, messages.size());
+            assertEquals("21.5", messages.get(0).payload);
+            assertFalse(messages.get(0).binary);
+            assertFalse(messages.get(0).truncated);
+
+            assertTrue(messages.get(1).binary);
+            assertFalse(messages.get(1).truncated);
+
+            assertTrue(messages.get(2).truncated);
+            assertEquals(1500, messages.get(2).size);
+            assertEquals(1024, messages.get(2).payload.length());
+        } finally {
+            session.closeAll();
         }
     }
 }

@@ -12,7 +12,9 @@
  */
 package org.openhab.ui.liveportal.internal;
 
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -51,6 +53,7 @@ public class LivePortalTile implements Tile {
 
     private volatile LivePortalConfiguration config = new LivePortalConfiguration();
     private volatile String bundleVersion = "dev";
+    private final List<Runnable> configurationListeners = new CopyOnWriteArrayList<>();
 
     @Activate
     public LivePortalTile(@Nullable BundleContext bundleContext, @Nullable Map<String, @Nullable Object> properties) {
@@ -65,6 +68,21 @@ public class LivePortalTile implements Tile {
     protected void modified(@Nullable Map<String, @Nullable Object> properties) {
         updateConfiguration(properties);
         logger.debug("Updated Live Portal UI configuration");
+        for (Runnable listener : configurationListeners) {
+            try {
+                listener.run();
+            } catch (RuntimeException e) {
+                logger.debug("Error notifying configuration listener: {}", e.getMessage());
+            }
+        }
+    }
+
+    public void addConfigurationListener(Runnable listener) {
+        configurationListeners.add(listener);
+    }
+
+    public void removeConfigurationListener(Runnable listener) {
+        configurationListeners.remove(listener);
     }
 
     @Deactivate

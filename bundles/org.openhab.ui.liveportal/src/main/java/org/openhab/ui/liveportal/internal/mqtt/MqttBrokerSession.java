@@ -25,7 +25,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -46,18 +45,23 @@ import org.slf4j.LoggerFactory;
 @NonNullByDefault
 final class MqttBrokerSession implements MqttMessageSubscriber {
 
+    @FunctionalInterface
+    interface ConnectionFactory {
+        MqttBrokerConnection create(MqttBrokerConnectionConfig config);
+    }
+
     private final Logger logger = LoggerFactory.getLogger(MqttBrokerSession.class);
     private final String brokerId;
     private final MqttBrokerConnectionConfig config;
     private final int maxPayloadBytes;
-    private final Function<MqttBrokerConnectionConfig, MqttBrokerConnection> connectionFactory;
+    private final ConnectionFactory connectionFactory;
     private final List<SseClientHandle> clients = new CopyOnWriteArrayList<>();
     private final Map<String, Boolean> subscribedFilters = new ConcurrentHashMap<>();
     private volatile @Nullable MqttBrokerConnection connection;
     private volatile long idleSinceMs = 0L;
 
     MqttBrokerSession(String brokerId, MqttBrokerConnectionConfig config, int maxPayloadBytes,
-            Function<MqttBrokerConnectionConfig, MqttBrokerConnection> connectionFactory) {
+            ConnectionFactory connectionFactory) {
         this.brokerId = brokerId;
         this.config = config;
         this.maxPayloadBytes = Math.max(1024, maxPayloadBytes);
@@ -75,7 +79,7 @@ final class MqttBrokerSession implements MqttMessageSubscriber {
     private void ensureConnectedAndSubscribed(String topicFilter) {
         MqttBrokerConnection conn = this.connection;
         if (conn == null) {
-            conn = connectionFactory.apply(config);
+            conn = connectionFactory.create(config);
             this.connection = conn;
             final MqttBrokerConnection activeConn = conn;
             conn.start().thenAccept(started -> {

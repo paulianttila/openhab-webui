@@ -5,6 +5,7 @@ This bundle is licensed under the Eclipse Public License 2.0 (EPL-2.0).
 ## Third-Party Content
 
 ### Chart.js
+- Version: 4.4.2
 - Location: `web/js/vendor/chart.js`
 - Project: https://www.chartjs.org/
 - License: MIT License
